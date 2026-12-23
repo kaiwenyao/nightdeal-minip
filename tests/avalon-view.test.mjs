@@ -211,3 +211,19 @@ test('回归：进入 quest 阶段时服务端 proposal 不含 pending_ids/voted
   assert.equal(vm.hasProposal, false) // vote 面板不在 quest 渲染
   assert.equal(vm.proposalRecords[0].votes.length, 5) // 历史票型仍正常渲染
 })
+
+test('对局：assassinate 阶段 can_assassinate 权限与确认按钮禁用映射', () => {
+  const canPick = makeGame('assassinate', { can_assassinate: true })
+  const baseUi = { ...initialGameLocalUi(0), cooldownKey: 'assassinate:5:0', cooldownUntil: 500 }
+  const vm1 = buildGameView(canPick, makeRoom({ status: 'playing' }), me, baseUi, 1000)
+  assert.equal(vm1.isAssassinate, true)
+  assert.equal(vm1.canAssassinate, true)
+  assert.equal(vm1.assassinPickList.length, 5)
+  assert.equal(vm1.assassinConfirmDisabled, true) // 未选目标不能确认
+  const withPick = buildGameView(canPick, makeRoom({ status: 'playing' }), me, { ...baseUi, assassinPick: 'p3' }, 1000)
+  assert.equal(withPick.assassinConfirmDisabled, false)
+  assert.equal(withPick.assassinPickList.find((p) => p.id === 'p3').selected, true)
+
+  const noPerm = buildGameView(makeGame('assassinate', { can_assassinate: false }), makeRoom({ status: 'playing' }), me, baseUi, 1000)
+  assert.equal(noPerm.canAssassinate, false)
+})

@@ -407,3 +407,24 @@ test('底层 task.send 异步 fail 回调时展示发送失败提示且不改变
   assert.equal(client.getState().error, '消息发送失败，请检查网络后重试')
   client.destroy()
 })
+
+test('被踢收到 state(room=null) 只更新快照不清除会话 Cookie，仍可继续操作', async () => {
+  const e = makeClient({
+    initialCookie: PAIR_A,
+    routes: { 'GET /api/me': { statusCode: 200, data: { user: USER_A, room_code: '1234' }, header: {} } },
+  })
+  await e.client.start()
+  const s = e.sockets[0]
+  s.emitOpen()
+  s.emitMessage({ type: 'state', data: { me: USER_A, room: { code: '1234', status: 'lobby' }, game: null } })
+  assert.equal(e.client.getState().snap.room.code, '1234')
+  // 被踢：服务端推 room=null 且 me 保留
+  s.emitMessage({ type: 'state', data: { me: USER_A, room: null, game: null } })
+  assert.equal(e.client.getState().snap.room, null)
+  assert.equal(e.client.getState().me.id, USER_A.id)
+  assert.equal(e.client.getState().hasStoredCookie, true)
+  assert.equal(e.map.get('avalon_web_session_cookie_v1'), PAIR_A)
+  // 原连接保持连接，客户端无需重连即可重新进房
+  assert.equal(e.client.getState().connected, true)
+  e.client.destroy()
+})
