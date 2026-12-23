@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4, 16rpx);
+  gap: 16rpx;
   border: 2rpx solid transparent;
   box-sizing: border-box;
 }

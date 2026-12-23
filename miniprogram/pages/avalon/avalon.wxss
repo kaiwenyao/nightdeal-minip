@@ -1,567 +1,222 @@
-/**
- * 阿瓦隆游戏页面样式
- * 中世纪幻想风格：深色背景、金色边框、羊皮纸质感
- */
+/* 阿瓦隆：一张圆桌。配色、纹章与网页一致
+   湖蓝旗幅 #1a4750 / 描线 #11292f / 湖雾底 #dfe7e4 / 桌面 #f5f8f7
+   纹章黄 #f2b632 = 主操作与被选中；蓝 #2a5fae、红 #b5302a 只表示阵营与任务成败
+   Skyline 实测：flex 的 gap 配 var() 不生效，间距一律用 margin；原生 <button> 宽度锁死，操作按钮用 <view> */
 
-.container {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  color: #e6d5a8;
-  padding: 20rpx;
-  box-sizing: border-box;
+page {
+  background: #dfe7e4;
+  color: #11292f;
+  font-size: 30rpx;
 }
 
-/* ==================== 加载和错误状态 ==================== */
-
-.loading-state,
-.error-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 80vh;
+.av-nav .weui-navigation-bar__btn_goback {
+  border-left-color: #f5f8f7;
+  border-bottom-color: #f5f8f7;
 }
 
-.loading-spinner {
-  width: 60rpx;
-  height: 60rpx;
-  border: 4rpx solid #e6d5a8;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.loading-text,
-.error-text {
-  margin-top: 20rpx;
-  font-size: 28rpx;
-  color: #a89b7e;
-}
-
-.btn-retry {
-  margin-top: 30rpx;
-  background: linear-gradient(135deg, #c9a84c 0%, #e6d5a8 100%);
-  color: #1a1a2e;
-  border: none;
-  border-radius: 12rpx;
-  padding: 16rpx 40rpx;
-  font-size: 28rpx;
-  font-weight: bold;
-}
-
-/* ==================== 顶部信息栏 ==================== */
-
-.top-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20rpx;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 16rpx;
-  border: 2rpx solid #c9a84c;
-  margin-bottom: 20rpx;
-}
-
-.round-info {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  margin-bottom: 16rpx;
-}
-
-.round-label {
-  font-size: 32rpx;
-  font-weight: bold;
-  color: #c9a84c;
-}
-
-.phase-label {
-  font-size: 28rpx;
-  color: #a89b7e;
-  background: rgba(201, 168, 76, 0.2);
-  padding: 6rpx 16rpx;
-  border-radius: 8rpx;
-}
-
-.score-display {
-  display: flex;
-  align-items: center;
-  gap: 30rpx;
-}
-
-.score-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.score-label {
-  font-size: 24rpx;
-  color: #a89b7e;
-}
-
-.score-value {
-  font-size: 48rpx;
-  font-weight: bold;
-}
-
-.score-item.good .score-value {
-  color: #4a90d9;
-}
-
-.score-item.evil .score-value {
-  color: #d94a4a;
-}
-
-.score-divider {
-  font-size: 24rpx;
-  color: #a89b7e;
-}
-
-.rejected-count {
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  color: #d94a4a;
-  background: rgba(217, 74, 74, 0.2);
-  padding: 6rpx 16rpx;
-  border-radius: 8rpx;
-}
-
-/* ==================== 任务历史 ==================== */
-
-.quest-history {
-  display: flex;
-  justify-content: space-around;
-  margin-bottom: 20rpx;
-  padding: 16rpx;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 12rpx;
-  border: 1rpx solid #3d3d5c;
-}
-
-.quest-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.quest-round {
-  font-size: 22rpx;
-  color: #a89b7e;
-}
-
-.quest-result {
-  font-size: 32rpx;
-}
-
-.quest-item.success .quest-result {
-  color: #4caf50;
-}
-
-.quest-item.fail .quest-result {
-  color: #f44336;
-}
-
-.quest-item.pending .quest-result {
-  color: #a89b7e;
-}
-
-/* ==================== 角色信息面板 ==================== */
-
-.role-panel {
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 16rpx;
-  border: 2rpx solid #c9a84c;
-  margin-bottom: 20rpx;
-  overflow: hidden;
-}
-
-.role-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20rpx;
-  background: rgba(201, 168, 76, 0.1);
-}
-
-.role-title {
-  font-size: 28rpx;
-  font-weight: bold;
-  color: #c9a84c;
-}
-
-.toggle-icon {
-  font-size: 24rpx;
-  color: #a89b7e;
-}
-
-.role-content {
-  padding: 20rpx;
-}
-
-.role-name {
-  font-size: 36rpx;
-  font-weight: bold;
-  margin-bottom: 12rpx;
-  padding: 12rpx 20rpx;
-  border-radius: 8rpx;
-  text-align: center;
-}
-
-.role-name.good {
-  background: linear-gradient(135deg, #1e3a5f 0%, #2a5298 100%);
-  color: #4a90d9;
-  border: 2rpx solid #4a90d9;
-}
-
-.role-name.evil {
-  background: linear-gradient(135deg, #5f1e1e 0%, #982a2a 100%);
-  color: #d94a4a;
-  border: 2rpx solid #d94a4a;
-}
-
-.role-desc {
-  font-size: 24rpx;
-  color: #a89b7e;
-  line-height: 1.6;
-  margin-bottom: 16rpx;
-}
-
-.visibility-info {
-  margin-top: 16rpx;
-  padding: 16rpx;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8rpx;
-  border: 1rpx solid #3d3d5c;
-}
-
-.visibility-title {
-  font-size: 24rpx;
-  color: #c9a84c;
-  margin-bottom: 12rpx;
-  display: block;
-}
-
-.player-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-}
-
-.player-tag {
-  font-size: 22rpx;
-  padding: 8rpx 16rpx;
-  border-radius: 6rpx;
-}
-
-.player-tag.evil {
-  background: rgba(217, 74, 74, 0.3);
-  color: #d94a4a;
-  border: 1rpx solid #d94a4a;
-}
-
-.player-tag.mystery {
-  background: rgba(201, 168, 76, 0.3);
-  color: #c9a84c;
-  border: 1rpx solid #c9a84c;
-}
-
-/* ==================== 玩家列表 ==================== */
-
-.player-list {
-  margin-bottom: 20rpx;
-}
-
-.player-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16rpx 20rpx;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8rpx;
-  margin-bottom: 8rpx;
-  border: 2rpx solid transparent;
-  transition: all 0.3s ease;
-}
-
-.player-item.leader {
-  border-color: #c9a84c;
-  background: rgba(201, 168, 76, 0.1);
-}
-
-.player-item.offline {
-  opacity: 0.5;
-}
-
-.player-item.selected {
-  border-color: #4a90d9;
-  background: rgba(74, 144, 217, 0.2);
-}
-
-.player-item.in-team {
-  border-color: #4caf50;
-  background: rgba(76, 175, 80, 0.1);
-}
-
-.player-info {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-}
-
-.player-seat {
-  font-size: 22rpx;
-  color: #a89b7e;
-  background: rgba(201, 168, 76, 0.2);
-  padding: 4rpx 10rpx;
-  border-radius: 4rpx;
-  min-width: 36rpx;
-  text-align: center;
-}
-
-.player-name {
-  font-size: 28rpx;
-  color: #e6d5a8;
-}
-
-.leader-badge,
-.host-badge,
-.offline-badge,
-.self-badge {
-  font-size: 20rpx;
-  padding: 4rpx 10rpx;
-  border-radius: 4rpx;
-}
-
-.leader-badge {
-  background: rgba(201, 168, 76, 0.3);
-  color: #c9a84c;
-}
-
-.host-badge {
-  background: rgba(74, 144, 217, 0.3);
-  color: #4a90d9;
-}
-
-.offline-badge {
-  background: rgba(168, 155, 126, 0.3);
-  color: #a89b7e;
-}
-
-.self-badge {
-  background: rgba(76, 175, 80, 0.3);
-  color: #4caf50;
-}
-
-/* ==================== 操作面板 ==================== */
-
-.action-panel,
-.waiting-panel {
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 16rpx;
-  border: 2rpx solid #c9a84c;
-  padding: 24rpx;
-  margin-bottom: 20rpx;
-}
-
-.panel-title {
-  font-size: 28rpx;
-  font-weight: bold;
-  color: #c9a84c;
-  margin-bottom: 20rpx;
-  display: block;
-  text-align: center;
-}
-
-.waiting-panel {
-  text-align: center;
-  color: #a89b7e;
-  font-size: 26rpx;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 20rpx;
-  justify-content: center;
-}
-
-.action-buttons button {
+.av-scroll {
   flex: 1;
-  padding: 20rpx;
-  border-radius: 12rpx;
-  font-size: 28rpx;
-  font-weight: bold;
-  border: none;
+  height: 0;
+  width: 100%;
+  background: #dfe7e4;
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, #c9a84c 0%, #e6d5a8 100%);
-  color: #1a1a2e;
-}
+.av-sheet { padding: 44rpx 36rpx 56rpx; }
+.av-sheet.table-first { padding-top: 56rpx; }
+.av-sheet.game { padding-top: 14rpx; }
+.av-sheet.game.over { padding-top: 48rpx; }
+.av-section { margin-top: 56rpx; }
+.av-sheet > .av-section:first-child { margin-top: 0; }
+.av-row { display: flex; flex-direction: row; align-items: center; }
+.av-row.av-between { justify-content: space-between; }
+.av-row.av-top { align-items: flex-start; }
+.av-grow { flex: 1; min-width: 0; }
+.mt-sm { margin-top: 16rpx; }
+.mt-md { margin-top: 24rpx; }
+.mt-lg { margin-top: 36rpx; }
 
-.btn-primary[disabled] {
-  background: #3d3d5c;
-  color: #666;
-}
+.av-loading { padding-top: 320rpx; text-align: center; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 42rpx; }
+.av-h2 { display: block; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 42rpx; line-height: 1.3; }
+.av-p { display: block; font-size: 28rpx; line-height: 1.55; color: #48636a; }
+.av-strong { font-weight: 600; font-size: 30rpx; }
+.av-label { display: block; margin-bottom: 12rpx; font-size: 27rpx; color: #48636a; }
+.av-label.mt-lg { margin-top: 36rpx; }
+.av-label.mt-md { margin-top: 24rpx; }
 
-.btn-approve {
-  background: linear-gradient(135deg, #2e7d32 0%, #4caf50 100%);
-  color: white;
-}
+/* 提示条 */
+.av-notice { padding: 22rpx 36rpx; background: #f5f8f7; font-size: 28rpx; line-height: 1.5; text-align: center; border-bottom: 4rpx solid #11292f; }
+.av-notice.error { color: #8f221c; font-weight: 600; border-bottom-color: #b5302a; }
+.av-callout { padding: 22rpx 26rpx; background: #f5f8f7; font-size: 28rpx; line-height: 1.5; border: 3rpx solid #11292f; border-radius: 12rpx; }
+.table-first > .av-callout { margin-top: 24rpx; }
 
-.btn-reject {
-  background: linear-gradient(135deg, #c62828 0%, #f44336 100%);
-  color: white;
-}
+/* 旗幅 */
+.av-banner { background: #1a4750; color: #f5f8f7; padding: 24rpx 36rpx 40rpx; display: flex; flex-direction: row; align-items: center; }
+.av-banner.enter { padding-top: 40rpx; padding-bottom: 56rpx; }
+.av-title { display: block; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 108rpx; line-height: 1.15; }
+.av-lead { display: block; margin-top: 16rpx; padding-right: 24rpx; font-size: 28rpx; line-height: 1.55; color: #d5e3e2; }
+.av-who { margin-left: 32rpx; }
+.av-nick { display: block; font-size: 44rpx; font-weight: 700; line-height: 1.3; }
+.av-banner.lobby { align-items: flex-end; }
+.av-banner-label { display: block; font-size: 27rpx; color: #bcd0cf; }
+.av-room-code { display: block; margin-top: 4rpx; font-family: AvalonNumerals, serif; font-weight: 700; font-size: 136rpx; line-height: 1; letter-spacing: 6rpx; color: #f2b632; }
+.av-banner-links { display: flex; flex-direction: column; }
+.av-chip-btn { position: relative; overflow: hidden; height: 80rpx; margin-top: 12rpx; padding: 0 24rpx; display: flex; align-items: center; justify-content: center; border: 3rpx solid #7fa3a5; border-radius: 12rpx; font-size: 27rpx; font-weight: 600; }
+/* 原生分享按钮透明铺在文字上：Skyline 不认它的宽度，只借它的点击 */
+.av-share-hit { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; }
 
-.btn-success {
-  background: linear-gradient(135deg, #1565c0 0%, #42a5f5 100%);
-  color: white;
-}
+/* 按钮 */
+.av-btn { height: 108rpx; padding: 0 32rpx; display: flex; flex-direction: row; align-items: center; justify-content: center; border: 4rpx solid #11292f; border-radius: 12rpx; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 38rpx; color: #11292f; }
+.av-btn.primary { background: #f2b632; }
+.av-btn.danger { background: #b5302a; color: #ffffff; }
+.av-btn.quiet { border-color: transparent; font-family: sans-serif; font-weight: 600; font-size: 29rpx; color: #48636a; padding: 0 20rpx; }
+.av-btn.is-disabled { background: transparent; border-color: #b4c5c1; color: #48636a; }
+.av-btn-who { max-width: 380rpx; margin-left: 16rpx; font-family: sans-serif; font-weight: 700; font-size: 34rpx; }
+.av-small-btn { height: 84rpx; margin-right: 14rpx; padding: 0 24rpx; display: flex; align-items: center; justify-content: center; border: 3rpx solid #11292f; border-radius: 12rpx; background: #f5f8f7; font-size: 28rpx; font-weight: 600; }
+.av-small-btn.danger { background: #b5302a; color: #ffffff; }
+.av-small-btn.danger-text { color: #b5302a; }
+.av-small-btn.is-disabled { border-color: #b4c5c1; color: #48636a; background: transparent; }
+.av-link { flex-shrink: 0; padding: 22rpx 0 22rpx 24rpx; font-size: 29rpx; font-weight: 600; text-decoration: underline; }
+.av-section > .av-link, .av-link.on-dark { padding-left: 0; }
+.av-link.on-dark { display: block; padding-bottom: 0; padding-top: 12rpx; color: #d5e3e2; }
+.av-link.is-disabled { color: #48636a; text-decoration: none; }
 
-.btn-fail {
-  background: linear-gradient(135deg, #c62828 0%, #f44336 100%);
-  color: white;
-}
+/* 表单 */
+.av-input { width: 100%; height: 100rpx; padding: 0 26rpx; border: 3rpx solid #5f7f83; border-radius: 12rpx; background: #f5f8f7; font-size: 32rpx; color: #11292f; }
+.av-input.av-grow { width: auto; }
+.av-input.code { font-family: AvalonNumerals, serif; font-weight: 700; font-size: 60rpx; letter-spacing: 8rpx; }
+.av-code-field { width: 360rpx; margin-right: 26rpx; }
+.av-beasts { display: flex; flex-direction: row; flex-wrap: wrap; }
+.av-beast { width: 12.4%; height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: 50rpx; border: 4rpx solid transparent; border-radius: 12rpx; }
+.av-beast-img { width: 62rpx; height: 62rpx; }
+.av-beast.selected { background: #f2b632; border-color: #11292f; }
 
-.btn-assassinate {
-  background: linear-gradient(135deg, #4a148c 0%, #7b1fa2 100%);
-  color: white;
-  margin-top: 20rpx;
-}
+/* 纹章盾 64:76 */
+.crest { position: relative; width: 104rpx; height: 124rpx; }
+.crest.sm { width: 66rpx; height: 78rpx; flex-shrink: 0; }
+.crest.lg { width: 138rpx; height: 164rpx; flex-shrink: 0; }
+.crest.xl { width: 214rpx; height: 254rpx; flex-shrink: 0; }
+.crest-field { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.crest-beast { position: absolute; left: 0; right: 0; top: 0; height: 112rpx; line-height: 112rpx; text-align: center; font-size: 56rpx; }
+.crest.sm .crest-beast { height: 70rpx; line-height: 70rpx; font-size: 34rpx; }
+.crest.lg .crest-beast { height: 150rpx; line-height: 150rpx; font-size: 76rpx; }
+.crest.xl .crest-beast { height: 232rpx; line-height: 232rpx; font-size: 116rpx; }
 
-.btn-assassinate[disabled] {
-  background: #3d3d5c;
-  color: #666;
-}
+/* 兽形占盾宽约三分之二，重心略高于盾心 */
+.crest-shape { position: absolute; left: 16%; top: 14%; width: 68%; height: 57%; }
 
-.btn-back {
-  background: linear-gradient(135deg, #c9a84c 0%, #e6d5a8 100%);
-  color: #1a1a2e;
-  margin-top: 30rpx;
-}
+/* 圆桌 */
+.av-table { position: relative; width: 678rpx; height: 690rpx; }
+.av-table.crowded { height: 786rpx; }
+.cards .av-table { height: 656rpx; }
+.cards .av-table.crowded { height: 736rpx; }
+.av-table-top { position: absolute; left: 13%; right: 13%; top: 11%; bottom: 17%; border-radius: 50%; border: 4rpx solid #11292f; background: #9db8b3; }
+/* 桌沿包一圈铜绿，桌面在里面 */
+.av-table-ring { position: absolute; left: 18rpx; right: 18rpx; top: 18rpx; bottom: 18rpx; border-radius: 50%; border: 3rpx solid #11292f; background: #f5f8f7; }
+.av-centre { position: absolute; left: 22%; right: 22%; top: 25%; bottom: 31%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.av-centre-title { font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 54rpx; line-height: 1.25; text-align: center; }
+.av-centre-title.good { color: #2a5fae; }
+.av-centre-title.evil { color: #b5302a; }
+.av-centre-text { width: 100%; margin-top: 10rpx; font-size: 27rpx; line-height: 1.45; text-align: center; }
+.av-last-chance { margin-top: 8rpx; font-size: 27rpx; font-weight: 700; color: #b5302a; text-align: center; }
 
-/* ==================== 队伍显示 ==================== */
+.av-seat { position: absolute; width: 172rpx; margin-left: -86rpx; margin-top: -92rpx; display: flex; flex-direction: column; align-items: center; }
+.crowded .av-seat { margin-top: -82rpx; }
+.av-shield-wrap { position: relative; width: 104rpx; height: 124rpx; }
+.crowded .av-shield-wrap, .crowded .crest { width: 90rpx; height: 107rpx; }
+.crowded .av-seat-name { margin-top: 2rpx; font-size: 24rpx; }
+.crowded .av-seat-no { top: 0; }
+.crowded .crest-beast { height: 96rpx; line-height: 96rpx; font-size: 48rpx; }
+.av-plate { position: absolute; left: -14rpx; right: -14rpx; top: -12rpx; bottom: -10rpx; background: #f2b632; border: 4rpx solid #11292f; border-radius: 16rpx 16rpx 60rpx 60rpx; }
+.av-seat-no { position: absolute; left: -14rpx; top: -10rpx; width: 38rpx; height: 38rpx; border-radius: 19rpx; background: #11292f; color: #f5f8f7; font-size: 23rpx; font-weight: 700; line-height: 38rpx; text-align: center; }
+.av-seat-name { max-width: 172rpx; margin-top: 6rpx; padding: 0 6rpx; font-size: 26rpx; font-weight: 600; line-height: 34rpx; background: #f5f8f7; border: 3rpx solid #11292f; border-radius: 6rpx; }
+.av-seat-sub { padding: 0 8rpx; background: #dfe7e4; border-radius: 6rpx; height: 32rpx; font-size: 23rpx; line-height: 30rpx; color: #48636a; }
+.av-seat.me .av-seat-name { background: #11292f; color: #f5f8f7; }
+.av-seat.picked .av-seat-name { background: #f2b632; color: #11292f; }
+.av-seat.offline .crest-shape { opacity: 0.35; }
+.av-seat.offline .av-seat-sub { color: #b5302a; font-weight: 600; }
+.av-seat.empty .av-seat-name { background: #dfe7e4; border-color: transparent; font-weight: 400; color: #48636a; }
+.av-crown { position: absolute; left: 50%; top: -34rpx; width: 56rpx; height: 35rpx; margin-left: -28rpx; }
+.av-seat-done { position: absolute; right: -12rpx; bottom: 2rpx; width: 38rpx; height: 38rpx; border-radius: 19rpx; background: #11292f; color: #f5f8f7; font-size: 23rpx; line-height: 38rpx; text-align: center; }
+.av-ballot { position: absolute; left: -14rpx; bottom: 2rpx; width: 38rpx; height: 40rpx; border-radius: 8rpx; border: 3rpx solid #11292f; background: #ffffff; font-size: 23rpx; font-weight: 700; line-height: 34rpx; text-align: center; }
+.av-ballot.no { background: #11292f; color: #ffffff; }
+.av-seat-role { margin-top: -2rpx; padding: 0 14rpx; border-radius: 6rpx; color: #ffffff; font-size: 24rpx; font-weight: 700; line-height: 36rpx; }
+.av-seat-role.good { background: #2a5fae; }
+.av-seat-role.evil { background: #b5302a; }
 
-.team-display {
-  margin-bottom: 20rpx;
-  padding: 16rpx;
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 8rpx;
-}
+/* 大厅 */
+.av-tools { margin-top: 24rpx; padding: 26rpx; background: #f5f8f7; border: 3rpx solid #11292f; border-radius: 12rpx; }
+.av-setting { display: flex; flex-direction: row; align-items: center; padding: 26rpx 0; border-bottom: 2rpx solid #b4c5c1; }
+.av-setting-desc { display: block; margin-top: 4rpx; padding-right: 28rpx; font-size: 27rpx; line-height: 1.5; color: #48636a; }
+.av-switch { position: relative; flex-shrink: 0; width: 108rpx; height: 62rpx; border: 4rpx solid #11292f; border-radius: 31rpx; }
+.av-switch-knob { position: absolute; left: 8rpx; top: 8rpx; width: 38rpx; height: 38rpx; border-radius: 19rpx; background: #11292f; transition: transform 150ms ease; }
+.av-switch.on { background: #f2b632; }
+.av-switch.on .av-switch-knob { transform: translateX(46rpx); }
+.av-switch.locked { opacity: 0.45; }
+.av-switch-text { flex-shrink: 0; font-size: 29rpx; color: #48636a; }
+.av-switch-text.on { font-weight: 600; color: #11292f; }
+.av-credit { display: block; margin-top: 72rpx; font-size: 23rpx; line-height: 1.6; color: #48636a; }
 
-.team-members {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-  margin-top: 12rpx;
-}
+/* 任务盾：挂在旗幅下沿 */
+.av-banner.game { height: 72rpx; padding: 0; }
+.av-quests { display: flex; flex-direction: row; margin-top: -64rpx; padding: 0 24rpx; }
+.av-quest { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.av-quest-shield { position: relative; width: 108rpx; height: 128rpx; }
+.av-quest-size { position: absolute; left: 0; right: 0; top: 0; height: 116rpx; line-height: 116rpx; text-align: center; font-family: AvalonNumerals, serif; font-weight: 700; font-size: 64rpx; color: #48636a; }
+.av-quest-note { margin-top: 6rpx; font-size: 25rpx; line-height: 34rpx; color: #48636a; }
+.av-quest.current .av-quest-size { color: #11292f; }
+.av-quest.current .av-quest-note { color: #11292f; font-weight: 700; }
+.av-quest.success .av-quest-size, .av-quest.fail .av-quest-size { color: #ffffff; }
+.av-quest.success .av-quest-note { color: #2a5fae; font-weight: 700; }
+.av-quest.fail .av-quest-note { color: #b5302a; font-weight: 700; }
+/* 桌子最上面的盾牌和王冠会探出桌外，这里留够高度 */
+.av-meta { display: flex; flex-direction: row; align-items: center; justify-content: space-between; height: 44rpx; margin-bottom: 34rpx; }
+.av-meta-text { font-size: 26rpx; color: #48636a; }
+.av-pip { width: 24rpx; height: 24rpx; margin-left: 10rpx; border-radius: 12rpx; border: 3rpx solid #48636a; }
+.av-pip.on { background: #11292f; border-color: #11292f; }
+.av-recap { width: 260rpx; margin-top: 8rpx; font-size: 25rpx; line-height: 1.45; color: #48636a; text-align: center; }
 
-.team-member {
-  font-size: 24rpx;
-  padding: 8rpx 16rpx;
-  background: rgba(76, 175, 80, 0.3);
-  color: #4caf50;
-  border-radius: 6rpx;
-  border: 1rpx solid #4caf50;
-}
+/* 记录 */
+.av-record { padding: 12rpx 0; border-bottom: 2rpx solid #b4c5c1; font-size: 29rpx; }
+.av-record-title { display: block; font-weight: 700; font-size: 29rpx; }
+.av-record-title.ok { color: #2a5fae; }
+.av-record-title.bad { color: #b5302a; }
+.av-record-detail { display: block; margin-top: 2rpx; font-size: 27rpx; line-height: 1.5; color: #48636a; }
+.av-proposal-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 72rpx; }
+.av-caret { width: 14rpx; height: 14rpx; margin: 0 8rpx 8rpx 20rpx; border-right: 4rpx solid #48636a; border-bottom: 4rpx solid #48636a; transform: rotate(45deg); }
+.av-caret.up { margin-bottom: -8rpx; transform: rotate(225deg); }
+.av-proposal-body { padding-top: 12rpx; }
+.av-line { display: flex; flex-direction: row; margin-top: 6rpx; font-size: 28rpx; line-height: 1.5; }
+.av-line-label { flex-shrink: 0; width: 88rpx; color: #48636a; }
+.av-line-text { flex: 1; min-width: 0; }
 
-/* ==================== 投票状态 ==================== */
+/* 操作台 */
+.av-dock { position: relative; flex-shrink: 0; padding: 24rpx 36rpx calc(20rpx + env(safe-area-inset-bottom)); background: #dfe7e4; border-top: 4rpx solid #11292f; }
+.av-rule { display: block; margin-bottom: 14rpx; font-size: 25rpx; line-height: 1.4; text-align: center; color: #48636a; }
+.av-wait { display: block; padding: 24rpx 8rpx; text-align: center; font-size: 29rpx; line-height: 1.5; color: #48636a; }
+.av-secrets { display: flex; flex-direction: row; margin-bottom: 16rpx; }
+.av-secret { flex: 1; height: 100rpx; padding: 0 30rpx; display: flex; flex-direction: row; align-items: center; justify-content: space-between; border-radius: 12rpx; background: #1a4750; user-select: none; }
+.av-secret.second { margin-left: 20rpx; }
+.av-secret-title { font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 34rpx; color: #f5f8f7; }
+.av-secret-hint { font-size: 25rpx; color: #bcd0cf; }
+.av-secret-sheet { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 100; padding: 220rpx 44rpx calc(40rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: space-between; background: #11292f; color: #f5f8f7; }
+/* 字号刻意不做大：自己看得清、隔座读不到 */
+.av-secret-name { display: block; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 58rpx; line-height: 1.3; }
+.av-secret-team { display: block; margin-top: 8rpx; font-size: 30rpx; font-weight: 600; }
+/* 说明固定占三行，名单的起点对所有角色都一样 */
+.av-secret-desc { display: block; min-height: 140rpx; margin-top: 12rpx; font-size: 30rpx; line-height: 1.55; }
+.av-secret-tip { font-size: 26rpx; text-align: center; color: #8fa9ab; }
+.av-vision { margin-top: 28rpx; border-top: 2rpx solid #45616a; }
+.av-vision-row { display: flex; flex-direction: row; align-items: center; height: 108rpx; border-bottom: 2rpx solid #45616a; font-size: 30rpx; }
+.av-vision-name { flex: 1; min-width: 0; margin-left: 22rpx; }
+.av-vision-name.first { margin-left: 0; }
+.av-vision-tag { flex-shrink: 0; font-weight: 700; }
 
-.voted-status {
-  text-align: center;
-  color: #a89b7e;
-}
-
-.waiting-text {
-  display: block;
-  margin-top: 12rpx;
-  font-size: 24rpx;
-  color: #666;
-}
-
-/* ==================== 刺杀阶段 ==================== */
-
-.assassination-content {
-  text-align: center;
-}
-
-.assassination-hint {
-  font-size: 26rpx;
-  color: #a89b7e;
-  margin-bottom: 20rpx;
-  display: block;
-}
-
-.assassination-targets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-  justify-content: center;
-  margin-bottom: 20rpx;
-}
-
-.target-item {
-  padding: 16rpx 24rpx;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 8rpx;
-  border: 2rpx solid #3d3d5c;
-  font-size: 26rpx;
-  color: #e6d5a8;
-  transition: all 0.3s ease;
-}
-
-.target-item.selected {
-  border-color: #7b1fa2;
-  background: rgba(123, 31, 162, 0.3);
-  color: #ce93d8;
-}
-
-/* ==================== 游戏结果 ==================== */
-
-.game-result {
-  background: rgba(0, 0, 0, 0.4);
-  border-radius: 16rpx;
-  border: 2rpx solid #c9a84c;
-  padding: 30rpx;
-  text-align: center;
-}
-
-.result-header {
-  padding: 20rpx;
-  border-radius: 12rpx;
-  margin-bottom: 20rpx;
-}
-
-.result-header.good {
-  background: linear-gradient(135deg, #1e3a5f 0%, #2a5298 100%);
-  border: 2rpx solid #4a90d9;
-}
-
-.result-header.evil {
-  background: linear-gradient(135deg, #5f1e1e 0%, #982a2a 100%);
-  border: 2rpx solid #d94a4a;
-}
-
-.result-title {
-  font-size: 36rpx;
-  font-weight: bold;
-  color: #e6d5a8;
-}
-
-.result-reason {
-  font-size: 28rpx;
-  color: #a89b7e;
-  margin-bottom: 16rpx;
-}
-
-.assassination-result {
-  font-size: 26rpx;
-  color: #c9a84c;
-  margin-bottom: 20rpx;
-}
+.av-ballot-btn { flex: 1; height: 124rpx; display: flex; align-items: center; justify-content: center; border: 4rpx solid #11292f; border-radius: 62rpx; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 46rpx; }
+.av-ballot-btn.yes { background: #ffffff; margin-right: 22rpx; }
+.av-ballot-btn.no { background: #11292f; color: #ffffff; }
+.av-ballot-btn.is-locked, .av-card-btn.is-locked { opacity: 0.6; }
+.av-card-btn { flex: 1; height: 104rpx; margin-bottom: 16rpx; padding: 8rpx; border: 4rpx solid #11292f; border-radius: 16rpx; background: #f5f8f7; }
+.av-card-btn:first-child { margin-right: 22rpx; }
+/* 选中只加内框、不变色：隔座看不出选了哪张 */
+.av-card-inner { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border: 4rpx solid transparent; border-radius: 10rpx; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 50rpx; }
+.av-card-inner.selected { border-color: #11292f; }

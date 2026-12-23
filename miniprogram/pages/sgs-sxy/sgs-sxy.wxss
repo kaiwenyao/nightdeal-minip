@@ -14,7 +14,7 @@ page {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: 16rpx;
   margin-bottom: var(--space-4);
 }
 
@@ -54,7 +54,8 @@ page {
 .status-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .chip-primary {
@@ -106,11 +107,12 @@ page {
 .scroll-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .scroll-btn {
-  width: calc(33.333% - var(--space-2));
+  width: calc(33.3% - 12rpx);
   min-height: 80rpx;
   display: flex;
   align-items: center;
@@ -141,7 +143,7 @@ page {
 
 .option-grid {
   display: flex;
-  gap: var(--space-3);
+  gap: 12rpx;
 }
 
 .option-btn {
@@ -151,7 +153,6 @@ page {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
   border: 2rpx solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -198,3 +199,14 @@ page {
   color: var(--color-text-secondary);
   line-height: 1.65;
 }
+
+/* Skyline 在竖排和换行的 flex 里不把 gap 算进容器高度，内容会被裁掉，所以这里用 margin */
+.status-chips > view, .status-chips > text, .status-chips > button { margin-right: 12rpx; margin-bottom: 12rpx; }
+
+.scroll-grid > view, .scroll-grid > text, .scroll-grid > button { margin-right: 12rpx; margin-bottom: 12rpx; }
+
+.option-btn > view, .option-btn > text, .option-btn > input, .option-btn > button { margin-top: 8rpx; }
+.option-btn > view:first-child, .option-btn > text:first-child { margin-top: 0; }
+
+/* 原生 button 在 Skyline 下宽度锁死，改用 view，自己居中 */
+.clear-btn { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

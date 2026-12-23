@@ -15,7 +15,7 @@
 - 房主开始/结束游戏、踢人
 - 当前用户身份查看
 
-当前 Avalon 只覆盖房间和身份查看；完整组队、公投、任务、刺杀 UI 未实现。详见 [`docs/AVALON-FRONTEND.md`](./docs/AVALON-FRONTEND.md)。
+Avalon 已独立在 `pages/avalon` 完整实现当前 Go 网页的全部阿瓦隆流程（昵称免注册会话、完整对局与重连）；下文 `index/room/room-settings/game` 与 `role-config` 等通用流程说明现仅对应 SGS 旧链路（SGS 代码未改动）。Avalon 详见 [`docs/AVALON-FRONTEND.md`](./docs/AVALON-FRONTEND.md)。
 
 不覆盖商家后台、运营后台或新的前端框架迁移。
 
@@ -33,22 +33,25 @@
 
 ## 3. 页面结构
 
-小程序冷启动首屏为 `pages/game-select`（`app.json` 第一项）；进入 `pages/index` 须带查询参数 `gameType=AVALON` 或 `gameType=SGS`。
+小程序冷启动首屏为 `pages/game-select`（`app.json` 第一项）；Avalon 进入 `pages/avalon/avalon`，SGS 进入 `pages/index` 并携带 `gameType=SGS`。
 
 | 页面 | 说明 |
 | --- | --- |
 | `pages/game-select` | Avalon / SGS 选择入口 |
-| `pages/index` | 登录、资料更新、创建/加入房间 |
+| `pages/avalon` | Avalon 独立全流程页（会话、建房/入房、大厅设置、完整对局，连 Go `/ws`） |
+| `pages/index` | 微信登录、资料更新、创建/加入房间（现仅 SGS 入口进入） |
 | `pages/room` | 房间等待、玩家列表、房主操作和实时状态 |
 | `pages/room-settings` | 房主配置房间人数；Avalon 可调角色，SGS 角色自动配置 |
 | `pages/game` | 当前用户身份展示 |
 | `pages/logs` | 微信模板示例页，不属于主流程 |
 
-主流程：
+主流程（左侧为 SGS 旧链路，右侧为 Avalon 独立链路）：
 
 ```mermaid
 flowchart TD
+  gameSelect["pages/game-select"] --> avalon["pages/avalon"]
   gameSelect["pages/game-select"] --> index["pages/index"]
+  avalon --> lobbyHome["Avalon 内部状态机：昵称会话 → 建房/加入 → 大厅 → 对局"]
   index -->|"create room"| room["pages/room"]
   index -->|"join room"| room
   room -->|"start / view identity"| game["pages/game"]
@@ -59,7 +62,8 @@ flowchart TD
 
 | 文件 | 说明 |
 | --- | --- |
-| `utils/config.ts` | `baseUrl` 和 `socketUrl` |
+| `utils/config.ts` | SGS 旧链路的 `baseUrl` 和 `socketUrl` |
+| `utils/avalon-{types,protocol,session,client,view}.ts` | Avalon 专用协议类型、动作守卫、加密 Cookie 存储、原生 `/ws` 客户端与视图模型 |
 | `utils/auth.ts` | token、过期时间和用户资料 storage |
 | `utils/auth-guard.ts` | 页面级登录守卫 |
 | `utils/request.ts` | HTTP 请求封装、响应解包、401 处理 |
@@ -83,7 +87,7 @@ flowchart TD
 
 - 展示游戏入口
 - 防止重复点击导致重复导航
-- 将 `gameType=AVALON` 或 `gameType=SGS` 传给首页
+- 点击阿瓦隆跳转 `/pages/avalon/avalon`；点击三国杀跳转 `/pages/index/index?gameType=SGS`
 
 ### 5.2 `pages/index`
 
@@ -112,9 +116,9 @@ flowchart TD
 
 创建房间：
 
-- Avalon 默认 `maxPlayers = 5`
+- （仅 SGS 旧入口分支）旧 Avalon 默认 `maxPlayers = 5`；当前 Avalon 已不经过 `pages/index`，人数由实际入座 5–10 人决定
 - SGS 默认 `maxPlayers = 2`
-- Avalon 会带默认 `roleConfig`
+- （仅 SGS 旧入口分支）旧 Avalon 带默认 `roleConfig`；当前 Avalon 由服务端 `mordred/oberon/lady` 开关配置
 - SGS 创建时不传默认 `roleConfig`，由后端使用默认配置
 
 ### 5.3 `pages/room`
@@ -153,7 +157,7 @@ flowchart TD
 
 - 房主加载当前房间设置
 - 根据游戏类型显示 Avalon 或 SGS 配置
-- Avalon 可调整特殊角色和基础角色数量
+- SGS 角色按人数自动配置且只读展示（旧 Avalon 分支不再被入口使用）
 - SGS 只调整房间人数，身份配置按人数自动切换并只读展示
 - 校验角色数量是否等于 `maxPlayers`
 - 防止 `maxPlayers` 小于当前玩家数

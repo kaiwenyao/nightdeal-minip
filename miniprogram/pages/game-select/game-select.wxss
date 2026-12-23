@@ -1,197 +1,21 @@
-page {
-  background: var(--color-bg);
-}
+page { background: #dfe7e4; color: #11292f; }
+.home-scroll { flex: 1; height: 0; width: 100%; }
+.is-pressed { opacity: 0.8; }
 
-.home-shell {
-  gap: 0;
-  background-color: var(--color-bg);
-}
+.home-avalon { padding: 12rpx 40rpx 56rpx; background: #1a4750; color: #f5f8f7; }
+.home-shields { display: flex; flex-direction: row; justify-content: space-between; }
+.home-crest { position: relative; width: 120rpx; height: 143rpx; }
+.home-crest-field { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.home-crest-beast { position: absolute; left: 16%; top: 14%; width: 68%; height: 57%; }
+.home-caret { flex-shrink: 0; width: 16rpx; height: 16rpx; margin-right: 8rpx; border-top: 4rpx solid #48636a; border-right: 4rpx solid #48636a; transform: rotate(45deg); }
+.home-title { display: block; margin-top: 44rpx; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 116rpx; line-height: 1.15; }
+.home-desc { display: block; margin-top: 16rpx; font-size: 30rpx; line-height: 1.55; color: #d5e3e2; }
+.home-go { height: 108rpx; margin-top: 40rpx; display: flex; align-items: center; justify-content: center; border: 4rpx solid #11292f; border-radius: 12rpx; background: #f2b632; color: #11292f; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 38rpx; }
 
-/* ── Hero ── */
-.hero {
-  padding: var(--space-6) 4rpx var(--space-4);
-}
-
-.title {
-  display: block;
-  font-size: var(--font-3xl);
-  font-weight: var(--font-bold);
-  color: var(--color-text-primary);
-  letter-spacing: 0;
-  line-height: 1.2;
-}
-
-.title-rule {
-  width: 60rpx;
-  height: 4rpx;
-  background: var(--color-accent);
-  border-radius: var(--radius-full);
-  margin-top: var(--space-4);
-}
-
-.subtitle {
-  margin-top: var(--space-4);
-  display: block;
-  font-size: var(--font-base);
-  color: var(--color-text-secondary);
-  line-height: 1.6;
-}
-
-/* ── Game Grid ── */
-.game-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  padding: var(--space-2) 0;
-  margin-top: var(--space-6);
-}
-
-.game-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: 0;
-  min-width: 0;
-  margin-left: var(--space-8);
-  padding: var(--space-8) var(--space-4) var(--space-6);
-  background: var(--color-surface);
-  border: 2rpx solid var(--color-border);
-  border-radius: var(--radius-lg);
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
-  overflow: hidden;
-  position: relative;
-}
-
-.game-card--first {
-  margin-left: 0;
-}
-
-.game-card--pressed {
-  transform: scale(0.97);
-  border-color: var(--color-accent);
-  box-shadow: 0 4rpx 16rpx rgba(201, 169, 110, 0.15);
-}
-
-.game-icon {
-  width: 112rpx;
-  height: 112rpx;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 56rpx;
-  font-weight: var(--font-bold);
-  color: var(--color-text-primary);
-  background: var(--color-bg-warm);
-  flex-shrink: 0;
-  margin-bottom: var(--space-3);
-}
-
-.avalon-icon {
-  background: rgba(45, 122, 95, 0.1);
-}
-
-.sgs-icon {
-  background: rgba(139, 69, 19, 0.1);
-}
-
-.game-name {
-  display: block;
-  font-size: var(--font-lg);
-  font-weight: var(--font-bold);
-  color: var(--color-text-primary);
-  text-align: center;
-  margin-bottom: var(--space-2);
-}
-
-.game-desc {
-  display: block;
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
-  text-align: center;
-  line-height: 1.4;
-}
-
-/* ── Tools Section ── */
-.tools-section {
-  margin-top: var(--space-8);
-  padding: var(--space-2) 0;
-}
-
-.section-title {
-  display: block;
-  font-size: var(--font-lg);
-  font-weight: var(--font-bold);
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-2);
-}
-
-.section-desc {
-  display: block;
-  font-size: var(--font-sm);
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-4);
-}
-
-.tools-grid {
-  display: flex;
-  flex-direction: column;
-}
-
-.tool-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  margin-bottom: var(--space-4);
-  padding: var(--space-6) var(--space-4);
-  background: var(--color-surface);
-  border: 2rpx solid var(--color-border);
-  border-radius: var(--radius-lg);
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
-}
-
-.tool-card--pressed {
-  transform: scale(0.97);
-  border-color: var(--color-teal);
-  box-shadow: 0 4rpx 16rpx rgba(15, 76, 75, 0.15);
-}
-
-.tool-icon {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: var(--radius-lg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 48rpx;
-  font-weight: var(--font-bold);
-  color: var(--color-teal);
-  background: var(--color-teal-light);
-  flex-shrink: 0;
-  margin-bottom: var(--space-3);
-}
-
-.concept-icon {
-  color: var(--color-accent-dark);
-  background: var(--color-accent-bg);
-}
-
-.tool-name {
-  display: block;
-  font-size: var(--font-base);
-  font-weight: var(--font-bold);
-  color: var(--color-text-primary);
-  text-align: center;
-  margin-bottom: var(--space-2);
-}
-
-.tool-desc {
-  display: block;
-  font-size: var(--font-xs);
-  color: var(--color-text-muted);
-  text-align: center;
-  line-height: 1.4;
-}
+.home-list { padding: 20rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); }
+.home-row { display: flex; flex-direction: row; align-items: center; padding: 30rpx 0; border-bottom: 2rpx solid #b4c5c1; }
+.home-seal { flex-shrink: 0; width: 92rpx; height: 92rpx; display: flex; align-items: center; justify-content: center; border: 4rpx solid #b5302a; border-radius: 12rpx; background: #b5302a; color: #ffffff; font-family: AvalonSerif, "Songti SC", serif; font-weight: 900; font-size: 50rpx; }
+.home-seal.plain { background: transparent; color: #b5302a; }
+.home-row-text { flex: 1; min-width: 0; margin-left: 28rpx; }
+.home-row-title { display: block; font-size: 33rpx; font-weight: 700; line-height: 1.4; }
+.home-row-desc { display: block; font-size: 27rpx; line-height: 1.5; color: #48636a; }

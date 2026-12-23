@@ -1,4 +1,4 @@
-<navigation-bar title="谋马超博弈" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="谋马超博弈" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <view class="header-top">
@@ -6,7 +6,7 @@
         <text class="card-title">谋马超 · 铁骑谋弈</text>
         <text class="card-desc">本页只做谋马超一方决策：选出招即可；目标的策应（出阵迎战 / 拱卫中军）由对方当场公布，对照技能须知判定攻城成败。</text>
       </view>
-      <button class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</button>
+      <view aria-role="button" class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</view>
     </view>
     <view class="status-chips">
       <text class="chip-primary">你的出招：{{selectedAttackLabel}}</text>

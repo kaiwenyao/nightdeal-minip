@@ -75,7 +75,7 @@ page {
 .concept-main {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 16rpx;
 }
 
 .concept-icon {
@@ -160,14 +160,13 @@ page {
 .rule-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
 
 .rule-item {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: 12rpx;
 }
 
 .rule-index {
@@ -190,7 +189,6 @@ page {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .rule-title {
@@ -211,7 +209,6 @@ page {
 .detail-note {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   background: var(--color-surface-raised);
   border: 2rpx solid var(--color-border);
   border-radius: var(--radius-md);
@@ -245,3 +242,13 @@ page {
   font-size: var(--font-sm);
   color: var(--color-text-secondary);
 }
+
+/* Skyline 在竖排和换行的 flex 里不把 gap 算进容器高度，内容会被裁掉，所以这里用 margin */
+.rule-list > view, .rule-list > text, .rule-list > input, .rule-list > button { margin-top: 12rpx; }
+.rule-list > view:first-child, .rule-list > text:first-child { margin-top: 0; }
+
+.rule-body > view, .rule-body > text, .rule-body > input, .rule-body > button { margin-top: 4rpx; }
+.rule-body > view:first-child, .rule-body > text:first-child { margin-top: 0; }
+
+.detail-note > view, .detail-note > text, .detail-note > input, .detail-note > button { margin-top: 8rpx; }
+.detail-note > view:first-child, .detail-note > text:first-child { margin-top: 0; }

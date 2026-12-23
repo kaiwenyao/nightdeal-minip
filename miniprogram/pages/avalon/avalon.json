@@ -1,8 +1,10 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar"
+  },
   "navigationBarTitleText": "阿瓦隆",
-  "navigationBarBackgroundColor": "#1a1a2e",
+  "navigationBarBackgroundColor": "#1a4750",
   "navigationBarTextStyle": "white",
-  "backgroundColor": "#1a1a2e",
-  "backgroundTextStyle": "light"
+  "backgroundColor": "#dfe7e4",
+  "backgroundTextStyle": "dark"
 }

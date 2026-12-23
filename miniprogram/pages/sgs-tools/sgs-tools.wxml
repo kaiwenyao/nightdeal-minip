@@ -1,8 +1,7 @@
-<navigation-bar title="三国杀工具" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="三国杀工具" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <view class="header-top">
-      <text class="badge">SGS TOOLS</text>
       <text class="chip">工具集</text>
     </view>
     <text class="header-title">三国杀小工具集</text>
@@ -34,12 +33,11 @@
       </view>
       <view class="tool-card-footer">
         <text class="chip-tag">{{item.tag}}</text>
-        <text class="enter-text">点击进入</text>
       </view>
     </view>
   </view>
 
   <view class="footer-note">
-    <text class="footer-text">新增工具时，只需在配置里追加一项即可自动渲染。</text>
+    <text class="footer-text">结果只在本机计算，不会影响对局。</text>
   </view>
 </scroll-view>

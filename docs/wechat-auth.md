@@ -1,6 +1,6 @@
 # WeChat Auth Frontend Guide
 
-本文档描述当前小程序端微信登录、昵称头像采集、头像上传和本地登录态实现。
+本文档描述 **SGS 旧流程** 的微信登录、昵称头像采集、头像上传和本地登录态实现。Avalon 已改为 Go 后端昵称 + emoji 免注册会话（`POST /api/session` + `avalon_session` Cookie），见 [`AVALON-FRONTEND.md`](./AVALON-FRONTEND.md)。
 
 ## 1. 当前范围
 

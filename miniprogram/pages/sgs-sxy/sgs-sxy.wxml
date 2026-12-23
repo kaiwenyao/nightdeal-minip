@@ -1,4 +1,4 @@
-<navigation-bar title="神荀彧判定" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="神荀彧判定" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <view class="header-top">
@@ -6,7 +6,7 @@
         <text class="card-title">神荀彧判定</text>
         <text class="card-desc">先勾选场上锦囊，再选择奇兵或正兵。</text>
       </view>
-      <button class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</button>
+      <view aria-role="button" class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</view>
     </view>
     <view class="status-chips">
       <text class="chip-primary">已选锦囊 {{selectedScrolls.length}}</text>

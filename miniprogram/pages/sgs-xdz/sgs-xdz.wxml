@@ -1,4 +1,4 @@
-<navigation-bar title="星董卓镇边" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="星董卓镇边" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <view class="header-top">
@@ -6,7 +6,7 @@
         <text class="card-title">星董卓镇边</text>
         <text class="card-desc">锁定技：当有牌不因使用置入弃牌堆时，你记录这些牌的花色；记录四种花色且体力上限小于8时，清除记录并加1点体力上限。</text>
       </view>
-      <button class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</button>
+      <view aria-role="button" class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</view>
     </view>
     <view class="status-chips">
       <text class="chip-primary">已记录 {{recordedCount}} / {{suits.length}}</text>

@@ -2,7 +2,11 @@
   "name": "miniprogram-ts-less-quickstart",
   "version": "1.0.0",
   "description": "",
-  "scripts": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test tests/*.test.mjs",
+    "test:integration": "tsc -p tsconfig.test.json && node tests/integration/avalon-e2e.mjs"
+  },
   "keywords": [],
   "author": "",
   "license": "",

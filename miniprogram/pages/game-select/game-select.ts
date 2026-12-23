@@ -1,8 +1,12 @@
+import { loadAvalonFonts } from '../../utils/avalon-fonts'
+
 Page({
   data: {
     isNavigating: false,
+    crests: [1, 2, 3, 4, 5].map((n) => ({ beast: `/assets/avalon/beast-${n}.svg`, src: `/assets/avalon/seat-${n}.svg` })),
   },
   onLoad() {
+    loadAvalonFonts()
     this.setData({ isNavigating: false })
   },
   onShow() {
@@ -12,7 +16,7 @@ Page({
     if (this.data.isNavigating) return
     this.setData({ isNavigating: true })
     wx.navigateTo({
-      url: '/pages/index/index?gameType=AVALON',
+      url: '/pages/avalon/avalon',
       fail: () => {
         this.setData({ isNavigating: false })
       },

@@ -1,5 +1,5 @@
 <!--logs.wxml-->
-<navigation-bar title="查看启动日志" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="查看启动日志" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <view class="page-shell logs-page">
   <ui-card class="log-card">
     <view class="section-title">启动日志</view>
