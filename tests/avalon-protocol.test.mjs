@@ -72,15 +72,11 @@ test('parseServerFrame 只接受合法 state/error 帧并忽略坏帧', () => {
   assert.equal(parseServerFrame('{"type":"other","data":{}}'), null)
 })
 
-test('队长选人替换规则与网页一致', () => {
-  let sel = []
-  sel = toggleMemberSelection(sel, 'a', 2)
-  sel = toggleMemberSelection(sel, 'b', 2)
-  assert.deepEqual(sel, ['a', 'b'])
-  sel = toggleMemberSelection(sel, 'c', 2)
-  assert.deepEqual(sel, ['b', 'c'])
-  sel = toggleMemberSelection(sel, 'b', 2)
-  assert.deepEqual(sel, ['c'])
+test('队长选人：可加可减，选满后不会悄悄顶掉别人', () => {
+  assert.deepEqual(toggleMemberSelection(['a'], 'b', 2), ['a', 'b'])
+  assert.deepEqual(toggleMemberSelection(['a', 'b'], 'a', 2), ['b'])
+  const full = ['a', 'b']
+  assert.equal(toggleMemberSelection(full, 'c', 2), full)
 })
 
 test('moveSeatOrder 边界与交换', () => {
@@ -102,9 +98,9 @@ test('phaseKeyOf 与 updateCooldown 500ms 阶段切换冷却', () => {
   assert.deepEqual(c2, { key: 'b', until: 700 })
 })
 
-test('好人选失败任务牌绝不发送，只返回本地提示', () => {
+test('好人选失败任务牌绝不发送，只在本地拦下', () => {
   const goodFail = resolveQuestSubmit(false, 'good')
-  assert.equal(goodFail.kind, 'hint')
+  assert.equal(goodFail.kind, 'blocked')
   assert.equal('action' in goodFail, false)
   assert.deepEqual(resolveQuestSubmit(false, 'evil'), {
     kind: 'send',

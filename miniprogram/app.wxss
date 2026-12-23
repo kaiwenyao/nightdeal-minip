@@ -2,36 +2,36 @@
 
 page {
   /* ── Color Palette ── */
-  /* Primary: deep ink with warm undertone */
-  --color-bg: #f7f5f0;
-  --color-bg-warm: #f0ede6;
-  --color-surface: #ffffff;
-  --color-surface-raised: #faf9f6;
-  --color-border: #e8e4dc;
-  --color-border-strong: #d5d0c7;
+  /* 与阿瓦隆同一套：湖雾底、深湖蓝、纹章黄 */
+  --color-bg: #dfe7e4;
+  --color-bg-warm: #d2dcd8;
+  --color-surface: #f5f8f7;
+  --color-surface-raised: #ebf0ee;
+  --color-border: #c3d0cc;
+  --color-border-strong: #9db1ad;
 
-  --color-text-primary: #1a1a2e;
-  --color-text-secondary: #6b6b7b;
-  --color-text-muted: #9a95a0;
+  --color-text-primary: #11292f;
+  --color-text-secondary: #48636a;
+  --color-text-muted: #5f777b;
 
-  /* Accent: amber gold — medieval / Avalon feel */
-  --color-accent: #c9a96e;
-  --color-accent-light: #e8d5a3;
-  --color-accent-dark: #a0854a;
-  --color-accent-bg: #faf5e9;
+  /* Accent: 纹章黄 */
+  --color-accent: #f2b632;
+  --color-accent-light: #f6d284;
+  --color-accent-dark: #7a5608;
+  --color-accent-bg: #fbf0d3;
 
-  /* Secondary: deep teal — lake / forest */
-  --color-teal: #0f4c4b;
-  --color-teal-light: #e6f2f1;
-  --color-teal-muted: #3d7a78;
+  /* Secondary: 旗幅湖蓝 */
+  --color-teal: #1a4750;
+  --color-teal-light: #cfdedd;
+  --color-teal-muted: #2f6468;
 
   /* Semantic */
-  --color-danger: #b83a3a;
-  --color-danger-bg: #fceeee;
+  --color-danger: #b5302a;
+  --color-danger-bg: #f7dfdc;
   --color-success: #2d7a5f;
   --color-success-bg: #eaf6f1;
-  --color-info: #3b6e9e;
-  --color-info-bg: #edf4fb;
+  --color-info: #2a5fae;
+  --color-info-bg: #d9e4f3;
 
   /* ── Spacing Scale (4rpx base) ── */
   --space-1: 4rpx;
@@ -92,7 +92,7 @@ page {
   padding: var(--space-6, 24rpx) var(--space-6, 24rpx) calc(var(--space-8, 32rpx) + env(safe-area-inset-bottom)) var(--space-6, 24rpx);
   display: flex;
   flex-direction: column;
-  gap: var(--space-5, 20rpx);
+  gap: 20rpx;
   background: var(--color-bg, #f7f5f0);
   flex: 1;
   width: 100%;
@@ -146,7 +146,7 @@ page {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4, 16rpx);
+  gap: 16rpx;
 }
 
 .card-title {

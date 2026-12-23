@@ -3,8 +3,8 @@
     "navigation-bar": "/components/navigation-bar/navigation-bar"
   },
   "navigationBarTitleText": "阿瓦隆",
-  "navigationBarBackgroundColor": "#FFFFFF",
-  "navigationBarTextStyle": "black",
-  "backgroundColor": "#f7f5f0",
+  "navigationBarBackgroundColor": "#1a4750",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#dfe7e4",
   "backgroundTextStyle": "dark"
 }

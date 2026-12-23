@@ -1,5 +1,7 @@
 {
   "usingComponents": {
     "navigation-bar": "/components/navigation-bar/navigation-bar"
-  }
+  },
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#dfe7e4"
 }

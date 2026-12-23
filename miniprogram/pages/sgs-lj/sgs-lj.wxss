@@ -28,7 +28,8 @@ page {
 .preset-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .preset-btn {
@@ -59,13 +60,11 @@ page {
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
 }
 
 .input-wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .input-label {
@@ -130,7 +129,6 @@ page {
 .prob-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .prob-label-title {
@@ -168,7 +166,8 @@ page {
 .prob-labels {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .prob-label {
@@ -213,7 +212,6 @@ page {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
 }
 
 .result-badge {
@@ -242,3 +240,24 @@ page {
     transform: translateY(0);
   }
 }
+
+/* Skyline 在竖排和换行的 flex 里不把 gap 算进容器高度，内容会被裁掉，所以这里用 margin */
+.preset-list > button { margin: 0 auto 12rpx; }
+
+.input-group > view, .input-group > text, .input-group > input, .input-group > button { margin-top: 20rpx; }
+.input-group > view:first-child, .input-group > text:first-child { margin-top: 0; }
+
+.input-wrapper > view, .input-wrapper > text, .input-wrapper > input, .input-wrapper > button { margin-top: 8rpx; }
+.input-wrapper > view:first-child, .input-wrapper > text:first-child { margin-top: 0; }
+
+.prob-section > view, .prob-section > text, .prob-section > input, .prob-section > button { margin-top: 12rpx; }
+.prob-section > view:first-child, .prob-section > text:first-child { margin-top: 0; }
+
+.prob-labels > view, .prob-labels > text, .prob-labels > button { margin-right: 12rpx; margin-bottom: 12rpx; }
+
+.result-content > view, .result-content > text, .result-content > input, .result-content > button { margin-top: 12rpx; }
+.result-content > view:first-child, .result-content > text:first-child { margin-top: 0; }
+
+/* 原生 button 在 Skyline 下宽度锁死，改用 view，自己居中 */
+.preset-btn, .generate-btn { display: flex; align-items: center; justify-content: center; }
+.preset-list > view { margin: 0 12rpx 12rpx 0; }

@@ -49,7 +49,9 @@
   "libVersion": "trial",
   "packOptions": {
     "ignore": [],
-    "include": []
+    "include": [
+      { "type": "folder", "value": "assets/avalon" }
+    ]
   },
   "appid": "wxebb12916e661d6e2"
 }

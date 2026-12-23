@@ -132,9 +132,8 @@ export function toggleMemberSelection(selected: string[], id: string, max: numbe
     next.splice(idx, 1)
     return next
   }
-  if (max <= 0) return []
-  if (selected.length < max) return [...selected, id]
-  return [...selected.slice(1), id]
+  // 选满后不悄悄顶掉别人，由界面提示先点掉一位
+  return selected.length < max ? [...selected, id] : selected
 }
 
 export function moveSeatOrder(userIds: string[], index: number, delta: number): string[] | null {
@@ -159,14 +158,14 @@ export function buildVoteAction(approve: boolean, canVote: boolean, actionLocked
 
 export type QuestSubmitResult =
   | { kind: 'send'; action: WsAction }
-  | { kind: 'hint'; hint: string }
+  | { kind: 'blocked' }
   | { kind: 'noop' }
 
 /** 好人选失败只在本地提示、绝不发送（避免服务端报错横幅暴露阵营）。 */
 export function resolveQuestSubmit(pick: boolean | null, team: 'good' | 'evil'): QuestSubmitResult {
   if (pick === null) return { kind: 'noop' }
   if (!pick && team === 'good') {
-    return { kind: 'hint', hint: '这张牌现在不能出，请重新选择' }
+    return { kind: 'blocked' }
   }
   return { kind: 'send', action: { type: 'play_quest_card', success: pick } }
 }

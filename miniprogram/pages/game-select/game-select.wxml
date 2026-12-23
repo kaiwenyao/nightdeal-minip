@@ -1,40 +1,41 @@
-<navigation-bar title="选择游戏" back="{{false}}" color="black" background="#FFF"></navigation-bar>
-<scroll-view class="page-shell home-shell" scroll-y type="list">
-  <view class="hero">
-    <text class="title">选择游戏</text>
-    <view class="title-rule"></view>
-    <text class="subtitle">请选择你要进行的桌游</text>
+<navigation-bar ext-class="home-nav" title="" back="{{false}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
+<scroll-view class="home-scroll" scroll-y type="list" enhanced show-scrollbar="{{false}}">
+  <view class="home-avalon" hover-class="is-pressed" data-testid="open-avalon" bind:tap="handleSelectAvalon">
+    <view class="home-shields">
+      <view wx:for="{{crests}}" wx:key="src" class="home-crest">
+        <image class="home-crest-field" src="{{item.src}}" mode="aspectFit" />
+        <image class="home-crest-beast" src="{{item.beast}}" mode="aspectFit" />
+      </view>
+    </view>
+    <text class="home-title">阿瓦隆</text>
+    <text class="home-desc">5 到 10 人。每人一部手机，围坐一桌，找出混在忠臣里的坏人。</text>
+    <view class="home-go">进入阿瓦隆</view>
   </view>
 
-  <view class="game-grid">
-    <view class="game-card game-card--first" hover-class="game-card--pressed" bind:tap="handleSelectSgs">
-      <view class="game-icon sgs-icon">杀</view>
-      <text class="game-name">三国杀</text>
-      <text class="game-desc">2-8人 身份推理</text>
-    </view>
-
-    <view class="game-card" hover-class="game-card--pressed" bind:tap="handleSelectAvalon">
-      <view class="game-icon avalon-icon">A</view>
-      <text class="game-name">阿瓦隆</text>
-      <text class="game-desc">5-10人 完整规则对局</text>
-    </view>
-  </view>
-
-  <view class="tools-section">
-    <text class="section-title">工具集</text>
-    <text class="section-desc">三国杀对局辅助与机制速查</text>
-    <view class="tools-grid">
-      <view class="tool-card" hover-class="tool-card--pressed" bind:tap="handleOpenSgsTools">
-        <view class="tool-icon">荀</view>
-        <text class="tool-name">三国杀工具</text>
-        <text class="tool-desc">神荀彧、谋马超等判定工具</text>
+  <view class="home-list">
+    <view class="home-row" hover-class="is-pressed" data-testid="open-sgs" bind:tap="handleSelectSgs">
+      <view class="home-seal">杀</view>
+      <view class="home-row-text">
+        <text class="home-row-title">三国杀</text>
+        <text class="home-row-desc">2 到 8 人，发身份、开局</text>
       </view>
-
-      <view class="tool-card" hover-class="tool-card--pressed" bind:tap="handleOpenSgsConcepts">
-        <view class="tool-icon concept-icon">概</view>
-        <text class="tool-name">三国杀概念</text>
-        <text class="tool-desc">协力、整肃等通用机制速查</text>
+      <view class="home-caret"></view>
+    </view>
+    <view class="home-row" hover-class="is-pressed" data-testid="open-sgs-tools" bind:tap="handleOpenSgsTools">
+      <view class="home-seal plain">荀</view>
+      <view class="home-row-text">
+        <text class="home-row-title">三国杀工具</text>
+        <text class="home-row-desc">神荀彧、谋马超等武将的判定</text>
       </view>
+      <view class="home-caret"></view>
+    </view>
+    <view class="home-row" hover-class="is-pressed" data-testid="open-sgs-concepts" bind:tap="handleOpenSgsConcepts">
+      <view class="home-seal plain">概</view>
+      <view class="home-row-text">
+        <text class="home-row-title">三国杀概念</text>
+        <text class="home-row-desc">协力、整肃等机制速查</text>
+      </view>
+      <view class="home-caret"></view>
     </view>
   </view>
 </scroll-view>

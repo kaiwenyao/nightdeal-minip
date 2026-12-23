@@ -9,18 +9,18 @@
 - 昵称 + emoji 头像免注册会话（`POST /api/session`），不使用旧 `/api/auth/login` 微信登录或 OSS 头像上传。
 - 本地加密存储 `avalon_session` Cookie，HTTP 与原生 WebSocket 手动携带 Cookie；重启小程序经 `GET /api/me` 恢复身份与 `room_code` 自动回原房间座位。
 - 4 位数字房间号、建房/入房可选密码、密码错误与限流错误透传。
-- 大厅：座位顺序与在线/离线状态、房主标识与房主离线自动转移后的 `host_id`、房主箭头排座、莫德雷德/奥伯伦/湖中仙女开关、`config_warning` 与仙女人数建议提示、房间密码设置/修改/清除、两步确认踢人、离开房间、离线玩家禁开局提示、5–10 人与角色不匹配错误展示。
-- 完整对局：`role_reveal`（按住查看身份与视野 + 确认进度）、`propose`、`vote`（未结算只显投票进度与未投名单）、`quest`（好坏人相同按钮 + 好人失败本地拦截 + 双失败规则提示）、`lady`（查验 + 按住查看仅自己可见的结果）、`assassinate`、`game_over`（胜负原因、任务失败票数、提案历史票型展开、全员身份公开、房主回大厅再来一局、非房主离开）。
+- 大厅：座位顺序与在线/离线状态、房主标识与房主离线自动转移后的 `host_id`、房主点盾牌后用“往前/往后一位”排座、莫德雷德/奥伯伦/湖中仙女开关、`config_warning` 与仙女人数建议提示、房间密码设置/修改/清除、两步确认踢人、离开房间（二次确认）、离线玩家禁开局提示、5–10 人与角色不匹配错误展示。
+- 完整对局：`role_reveal`（按住查看身份与视野 + 确认进度）、`propose`、`vote`（未结算只在盾牌旁标记谁已投，不显示投了什么）、`quest`（好坏人相同按钮、左右顺序每轮随机、规则说明所有人常驻 + 好人失败本地拦截且不出现专属提示 + 双失败规则提示）、`lady`（选人后再确认查验 + 按住查看仅自己可见的结果）、`assassinate`、`game_over`（胜负原因、任务失败票数、提案历史票型展开、全员身份公开、房主回大厅再来一局、非房主离开）。
 - 对局内房主两步确认作废本局（`abort_game`）、弱网/断线自动重连、20s 心跳与回前台探测、被踢或房间关闭提示并回到首页。
 
 不在本次范围：
 
 - 微信 `wx.login` 接入 Go 后端、真实头像图片上传。
-- SGS 旧页面与旧工具模块的修改或迁移（SGS 代码保持原样；线上旧 NestJS 已停用，SGS 联机后端在线上不可用是既有事实）。
+- SGS 业务逻辑与旧工具模块的修改或迁移（SGS 页面只调整过样式和模板，`.ts` 未动；线上旧 NestJS 已停用，SGS 联机后端在线上不可用是既有事实）。
 
 ## 2. 入口与页面状态机
 
-`pages/game-select` 点击阿瓦隆进入 `/pages/avalon/avalon`（仅改动 `game-select.ts` 的 Avalon 跳转地址一行；SGS 入口仍跳 `/pages/index/index?gameType=SGS`）。
+`pages/game-select` 点击阿瓦隆进入 `/pages/avalon/avalon`（SGS 入口仍跳 `/pages/index/index?gameType=SGS`）。
 
 Avalon 采用与网页一致的**单页状态机**而非拆成多个小程序页面跳转，好处是整个房间/对局生命周期共享一条 WebSocket 连接和一份服务端 `Snapshot`，开局/回大厅/作废/结算离开都不会因换页关连接导致在线状态抖动或多页面同步竞态。
 
@@ -104,7 +104,7 @@ Cookie 处理要点（`avalon-protocol.ts`、`avalon-client.ts`）：
 | 阶段 | 服务端权限字段 | 客户端行为与隐私规则 |
 | --- | --- | --- |
 | `role_reveal` | `can_confirm_role`、`role_confirmed_cnt` | 身份卡默认盖住，`touchstart` 显示、`touchend`/`touchcancel` 隐藏（不切换持久显示）；只展示 `my_role` 与 `my_role.vision`；确认后显示 X/Y 进度与各玩家 ✓ 状态 |
-| `propose` | `can_propose`、`team_size`、`reject_count` | 队长点选成员（满员后再点新人替换最早一位），未选满人数禁用提交按钮；不做本地乐观推进，等服务端切到 `vote`；`reject_count === 4` 显示第 5 次否决警告 |
+| `propose` | `can_propose`、`team_size`、`reject_count` | 队长点选成员（满员后再点新人会提示先点掉一位，不会替换），未选满人数禁用提交按钮；不做本地乐观推进，等服务端切到 `vote`；`reject_count === 4` 显示第 5 次否决警告 |
 | `vote` | `can_vote`、`proposal.voted_count`、`proposal.pending_ids` | 只展示已投人数与未投名单，不展示谁投了什么（服务端此时也不下发个人票向）；以 `can_vote` 判断能否投票，发送后不本地乐观置位 |
 | `quest` | `can_play_quest`、`my_quest_submitted`、`required_fails` | 好人与坏人渲染完全相同的「成功」「失败」两个按钮；好人选「失败」点确认只显示本地提示「这张牌现在不能出，请重新选择」，**绝不发送**也不触发服务端错误横幅；重进页面或重连靠 `can_play_quest`/`my_quest_submitted` 恢复状态 |
 | `lady` | `can_inspect`、`lady.inspectable_ids`、`lady.my_checks` | 仅 `inspectable_ids` 内目标可点查验；查验结果只发给当时持有人（服务端保证），客户端仅把 `lady.my_checks` 放进独立卡片并**按住才显示、松手隐藏** |
@@ -114,7 +114,9 @@ Cookie 处理要点（`avalon-protocol.ts`、`avalon-client.ts`）：
 通用交互约定：
 
 - **500ms 防误触冷却**：`phaseKey`（`phase:round:(proposal?.attempt ?? reject_count)`）变化时重置本地选择与 `selected` 等输入，并把 `cooldownUntil` 设为 `now + 500ms`；投票、出牌、仙女查验、回大厅按钮在冷却内 `is-disabled` 且 handler 侧再次校验，冷却结束由页面定时器自动重算视图解锁。
-- **牌局记录**：始终可展开/收起，展示已完成任务（成败与失败票数）与已结算提案；展开历史提案可看每个玩家赞成/否决（数据来自服务端结算后公开的 `votes`）。
+- **牌局记录**：在桌子下方一直可见，列出已完成任务（成败、失败票数、出任务的人）与已结算提案；点开提案可看队长、队伍、赞成与否决名单（来自服务端结算后公开的 `votes`）。
+- **圆桌布局**：自己固定在正下方，其余按座位顺时针排开（`seatStyle`）；操作按钮固定在底部。盾牌颜色只区分座位；红蓝只表示阵营和任务成败；投票用白票/黑票。
+- **图片与字体**：盾牌 SVG 在 `assets/avalon`，路径由数据拼出，所以必须留在 `project.config.json` 的 `packOptions.include` 里，否则“过滤无依赖文件”会在上传时丢掉它们。标题与数字字体是 `utils/avalon-fonts.ts` 里的子集，**新增标题文案若用到新字，需要重新生成子集**，否则该字回退为系统宋体；许可见 `docs/ASSET-LICENSES.md`。
 - **离开/被踢区分**：用户主动点 `leave_room` 时置 `expectedLeave = true`，收到 `room: null` 后静默回首页；非预期收到 `room: null`（被踢或房间关闭）显示明确提示横幅并回首页（保留 `me` 会话，可立即重新加入）。
 - **Skyline 原生 `<button>` 宽度陷阱**：实测 Skyline 中原生 `<button>` 会忽略类上 `width` 保持约 184px 默认宽，多个按钮排在一行会挤爆 flex 行导致昵称区宽度变 0。因此页面内样式按钮统一用 `<view class="av-btn ...">` 配合 `is-disabled` 类与 handler 守卫，纯前端事件绑定稳定可控。
 - **`ActiveProposal` 字段差异**：服务端 `vote` 阶段 `proposal` 含 `pending_ids`/`voted_count`，进入 `quest` 后 `proposal` 只有 `round/attempt/leader_id/member_ids`。`avalon-types.ts` 将二者声明为可选字段，`buildGameView` 全部做空数组兜底（有回归单测覆盖）。

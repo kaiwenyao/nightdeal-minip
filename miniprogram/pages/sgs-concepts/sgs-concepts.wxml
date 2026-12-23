@@ -1,8 +1,7 @@
-<navigation-bar title="三国杀概念" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="三国杀概念" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <view class="header-top">
-      <text class="badge">SGS CONCEPTS</text>
       <text class="chip">机制速查</text>
     </view>
     <text class="header-title">三国杀通用概念</text>

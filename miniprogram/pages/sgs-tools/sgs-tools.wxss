@@ -87,7 +87,7 @@ page {
 .tool-card-header {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: 16rpx;
   margin-bottom: var(--space-4);
 }
 
@@ -146,7 +146,7 @@ page {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-3);
+  gap: 12rpx;
 }
 
 .chip-tag {

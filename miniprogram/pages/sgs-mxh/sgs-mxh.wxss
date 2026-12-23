@@ -14,7 +14,7 @@ page {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: 16rpx;
   margin-bottom: var(--space-4);
 }
 
@@ -55,7 +55,8 @@ page {
 .status-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .chip-primary {
@@ -114,12 +115,11 @@ page {
 .rules-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
 .rule-item {
   display: flex;
-  gap: var(--space-3);
+  gap: 12rpx;
   align-items: flex-start;
 }
 
@@ -164,13 +164,11 @@ page {
 .gambit-grid {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .gambit-btn {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
   border: 2rpx solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -182,7 +180,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 12rpx;
 }
 
 .gambit-name {
@@ -285,7 +283,6 @@ page {
 .tips-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
 .tip-item {
@@ -326,3 +323,21 @@ page {
   color: var(--color-text-secondary);
   line-height: 1.65;
 }
+
+/* Skyline 在竖排和换行的 flex 里不把 gap 算进容器高度，内容会被裁掉，所以这里用 margin */
+.status-chips > view, .status-chips > text, .status-chips > button { margin-right: 12rpx; margin-bottom: 12rpx; }
+
+.rules-list > view, .rules-list > text, .rules-list > input, .rules-list > button { margin-top: 16rpx; }
+.rules-list > view:first-child, .rules-list > text:first-child { margin-top: 0; }
+
+.gambit-grid > view, .gambit-grid > text, .gambit-grid > input, .gambit-grid > button { margin-top: 12rpx; }
+.gambit-grid > view:first-child, .gambit-grid > text:first-child { margin-top: 0; }
+
+.gambit-btn > view, .gambit-btn > text, .gambit-btn > input, .gambit-btn > button { margin-top: 8rpx; }
+.gambit-btn > view:first-child, .gambit-btn > text:first-child { margin-top: 0; }
+
+.tips-list > view, .tips-list > text, .tips-list > input, .tips-list > button { margin-top: 16rpx; }
+.tips-list > view:first-child, .tips-list > text:first-child { margin-top: 0; }
+
+/* 原生 button 在 Skyline 下宽度锁死，改用 view，自己居中 */
+.clear-btn { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

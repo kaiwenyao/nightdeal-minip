@@ -13,6 +13,7 @@ import {
   toggleMemberSelection,
 } from '../../utils/avalon-protocol'
 import {
+  beastSrc,
   buildGameView,
   buildLobbyView,
   initialGameLocalUi,
@@ -21,6 +22,8 @@ import {
   type GameViewModel,
   type LobbyViewModel,
 } from '../../utils/avalon-view'
+import type { WsAction } from '../../utils/avalon-types'
+import { loadAvalonFonts } from '../../utils/avalon-fonts'
 
 Page({
   data: {
@@ -30,9 +33,10 @@ Page({
     connected: false,
 
     // 昵称 + 头像 emoji 免注册进入（与网页一致）
-    avatars: AVATARS,
+    avatars: AVATARS.map((avatar) => ({ avatar, src: beastSrc(avatar, true) })),
     enterNick: '',
     enterAvatar: '🦉',
+    enterBeast: beastSrc('🦉', true),
     enterBusy: false,
 
     // 会话恢复中
@@ -41,6 +45,7 @@ Page({
 
     // 首页：资料、创建/加入房间
     meAvatar: '',
+    homeBeast: '',
     meNickname: '',
     editingProfile: false,
     profileNick: '',
@@ -53,7 +58,9 @@ Page({
 
     // 大厅与对局预计算视图
     pwEdit: '',
-    kickId: '',
+    pickedId: '',
+    confirmKick: false,
+    confirmLeave: false,
     lobbyView: null as LobbyViewModel | null,
     gameView: null as GameViewModel | null,
   },
@@ -66,8 +73,14 @@ Page({
   prevRoomCode: '',
   prevRoomStatus: '',
   expectedLeave: false,
+  sentAt: 0,
+  wasMyTurn: false,
+  screenOn: false,
+  lastError: '',
+  lastSnap: null as AvalonClientState['snap'],
 
   onLoad(query: Record<string, string>) {
+    loadAvalonFonts()
     const initialCode = (query.room || '').replace(/\D/g, '').slice(0, 4)
     this.gameUi = initialGameLocalUi(Date.now())
     this.setData({
@@ -75,6 +88,7 @@ Page({
       enterAvatar: randomAvatar(),
       joinCode: initialCode,
     })
+    this.syncBeasts()
 
     const client = new AvalonClient({
       store: new AvalonSessionStore(createWxEncryptedStorage()),
@@ -97,6 +111,7 @@ Page({
   },
 
   onUnload() {
+    wx.setKeepScreenOn({ keepScreenOn: false })
     this.clearCooldownTimer()
     if (this.unsubscribe) {
       this.unsubscribe()
@@ -132,8 +147,14 @@ Page({
 
   applyClientState(state: AvalonClientState) {
     const room = state.snap ? state.snap.room : null
+    // 报错条会停留几秒，只有新出现的报错才说明离开没成功
+    if (state.error && state.error !== this.lastError) this.expectedLeave = false
+    this.lastError = state.error || ''
+    if (state.snap !== this.lastSnap) this.sentAt = 0
+    this.lastSnap = state.snap
     let notice = this.data.notice
-    let kickId = this.data.kickId
+    let pickedId = this.data.pickedId
+    let confirmLeave = this.data.confirmLeave
 
     // 只以真实 Snapshot 判定离开/被踢，忽略 enterSession 期间短暂的 snap=null
     if (state.snap) {
@@ -142,19 +163,25 @@ Page({
         this.expectedLeave = false
         this.prevRoomCode = ''
         this.prevRoomStatus = ''
-        kickId = ''
+        pickedId = ''
+        confirmLeave = false
         this.resetGameLocalState()
       } else if (room) {
         if (this.prevRoomCode && this.prevRoomCode !== room.code) {
           this.resetGameLocalState()
-          kickId = ''
+          pickedId = ''
+          confirmLeave = false
           notice = ''
+        }
+        if (this.prevRoomStatus === 'lobby' && room.status === 'playing') {
+          pickedId = ''
+          confirmLeave = false
         }
         if (this.prevRoomStatus === 'playing' && room.status === 'lobby') {
           this.resetGameLocalState()
         }
-        if (kickId && !room.players.some((p) => p.id === kickId)) {
-          kickId = ''
+        if (pickedId && !room.players.some((p) => p.id === pickedId)) {
+          pickedId = ''
         }
         this.prevRoomCode = room.code
         this.prevRoomStatus = room.status
@@ -171,7 +198,8 @@ Page({
     }
 
     const me = state.me
-    const lobbyView = room && me && room.status === 'lobby' ? buildLobbyView(me, room, kickId) : null
+    const confirmKick = this.data.confirmKick && pickedId === this.data.pickedId && !!pickedId
+    const lobbyView = room && me && room.status === 'lobby' ? buildLobbyView(me, room, { pickedId, confirmKick }) : null
     let gameView: GameViewModel | null = null
     if (room && me && room.status === 'playing' && state.snap && state.snap.game) {
       const now = Date.now()
@@ -190,17 +218,30 @@ Page({
       restoreRoomCode: state.roomCodeHint,
       meAvatar: me ? me.avatar : '',
       meNickname: me ? me.nickname : '',
-      kickId,
+      pickedId,
+      confirmKick,
+      confirmLeave,
       lobbyView,
       gameView,
     })
+    if (this.data.homeBeast !== beastSrc(this.data.editingProfile ? this.data.profileAvatar : this.data.meAvatar, true)) this.syncBeasts()
+
+    // 对局中保持亮屏；轮到自己时震一下。只用于大家本来就看得到的角色，刺客不震，否则等于暴露
+    const playing = pageMode === 'game'
+    if (playing !== this.screenOn) {
+      this.screenOn = playing
+      wx.setKeepScreenOn({ keepScreenOn: playing })
+    }
+    const myTurn = !!gameView && (gameView.canPropose || gameView.canPlayQuest || gameView.canInspect)
+    if (myTurn && !this.wasMyTurn) wx.vibrateShort({ type: 'medium' })
+    this.wasMyTurn = myTurn
   },
 
   refreshLobbyView() {
     const state = this.client ? this.client.getState() : null
     const room = state && state.snap ? state.snap.room : null
     if (!state || !state.me || !room || room.status !== 'lobby') return
-    this.setData({ lobbyView: buildLobbyView(state.me, room, this.data.kickId) })
+    this.setData({ lobbyView: buildLobbyView(state.me, room, this.data) })
   },
 
   refreshGameView() {
@@ -215,6 +256,21 @@ Page({
   },
 
   noop() {},
+
+  /** 提交后先锁住，等服务端下一次状态；1.5 秒没动静就放开，避免快速双击弹出多余的报错。 */
+  submit(action: WsAction) {
+    const now = Date.now()
+    if (!this.client || now - this.sentAt < 1500) return
+    if (this.client.send(action)) this.sentAt = now
+  },
+
+  syncBeasts() {
+    const d = this.data
+    this.setData({
+      enterBeast: beastSrc(d.enterAvatar, true),
+      homeBeast: beastSrc(d.editingProfile ? d.profileAvatar : d.meAvatar, true),
+    })
+  },
 
   onClearError() {
     if (this.client) this.client.clearError()
@@ -237,10 +293,12 @@ Page({
   onPickEnterAvatar(e: WechatMiniprogram.TouchEvent) {
     const avatar = e.currentTarget.dataset.avatar as string
     if (avatar) this.setData({ enterAvatar: avatar })
+    this.syncBeasts()
   },
 
   onRandomEnterAvatar() {
     this.setData({ enterAvatar: randomAvatar() })
+    this.syncBeasts()
   },
 
   async onEnterSession() {
@@ -282,6 +340,7 @@ Page({
           try {
             await this.client.resetSession()
             this.setData({ enterNick: randomNick(), enterAvatar: randomAvatar() })
+            this.syncBeasts()
           } finally {
             this.setData({ restoreBusy: false })
           }
@@ -300,6 +359,7 @@ Page({
       profileNick: me ? me.nickname : this.data.meNickname,
       profileAvatar: me ? me.avatar : this.data.meAvatar,
     })
+    this.syncBeasts()
   },
 
   onProfileNickInput(e: WechatMiniprogram.Input) {
@@ -313,6 +373,7 @@ Page({
   onPickProfileAvatar(e: WechatMiniprogram.TouchEvent) {
     const avatar = e.currentTarget.dataset.avatar as string
     if (avatar) this.setData({ profileAvatar: avatar })
+    this.syncBeasts()
   },
 
   async onSaveProfile() {
@@ -320,7 +381,10 @@ Page({
     this.setData({ profileBusy: true })
     try {
       const ok = await this.client.updateProfile(this.data.profileNick, this.data.profileAvatar)
-      if (ok) this.setData({ editingProfile: false })
+      if (ok) {
+        this.setData({ editingProfile: false })
+        this.syncBeasts()
+      }
     } finally {
       this.setData({ profileBusy: false })
     }
@@ -364,9 +428,11 @@ Page({
 
   // ==================== 大厅操作（全部走 /ws，状态以服务端 Snapshot 为准） ====================
 
-  onCopyRoomCode() {
-    if (!this.data.lobbyView) return
-    wx.setClipboardData({ data: this.data.lobbyView.code })
+  onShareAppMessage() {
+    const code = this.data.lobbyView ? this.data.lobbyView.code : ''
+    return code
+      ? { title: `阿瓦隆开桌了，房间号 ${code}`, path: `/pages/avalon/avalon?room=${code}` }
+      : { title: '来一局阿瓦隆', path: '/pages/avalon/avalon' }
   },
 
   onCopyInviteLink() {
@@ -401,26 +467,29 @@ Page({
     }
   },
 
-  onAskKick(e: WechatMiniprogram.TouchEvent) {
+  onPickSeat(e: WechatMiniprogram.TouchEvent) {
     if (!this.data.lobbyView || !this.data.lobbyView.isHost) return
     const id = e.currentTarget.dataset.id as string
-    if (id) {
-      this.setData({ kickId: id })
-      this.refreshLobbyView()
-    }
-  },
-
-  onCancelKick() {
-    this.setData({ kickId: '' })
+    if (!id) return
+    this.setData({ pickedId: this.data.pickedId === id ? '' : id, confirmKick: false })
     this.refreshLobbyView()
   },
 
-  onConfirmKick(e: WechatMiniprogram.TouchEvent) {
-    if (!this.data.lobbyView || !this.data.lobbyView.isHost) return
-    const id = e.currentTarget.dataset.id as string
-    if (!id || !this.client) return
-    this.client.send({ type: 'kick_player', target_id: id })
-    this.setData({ kickId: '' })
+  onAskKick() {
+    this.setData({ confirmKick: true })
+    this.refreshLobbyView()
+  },
+
+  onCancelKick() {
+    this.setData({ confirmKick: false })
+    this.refreshLobbyView()
+  },
+
+  onConfirmKick() {
+    const lobby = this.data.lobbyView
+    if (!this.client || !lobby || !lobby.isHost || !lobby.tools || !lobby.tools.confirmKick) return
+    this.client.send({ type: 'kick_player', target_id: lobby.tools.id })
+    this.setData({ pickedId: '', confirmKick: false })
     this.refreshLobbyView()
   },
 
@@ -429,11 +498,20 @@ Page({
     if (this.client) this.client.send({ type: 'start_game' })
   },
 
+  onToggleLeaveConfirm() {
+    this.setData({ confirmLeave: !this.data.confirmLeave })
+  },
+
   onLeaveRoom() {
     if (!this.client) return
+    if (Date.now() - this.sentAt < 1500) return
+    this.setData({ confirmLeave: false })
+    this.client.clearError()
     this.expectedLeave = true
+    this.sentAt = Date.now()
     if (!this.client.send({ type: 'leave_room' })) {
       this.expectedLeave = false
+      this.sentAt = 0
     }
   },
 
@@ -464,18 +542,27 @@ Page({
   },
 
   onConfirmRole() {
-    if (this.client) this.client.send({ type: 'confirm_role' })
+    if (!this.data.gameView || this.data.gameView.actionLocked) return
+    this.submit({ type: 'confirm_role' })
   },
 
-  onToggleMember(e: WechatMiniprogram.TouchEvent) {
-    const client = this.client
+  /** 组队、仙女查验、刺杀都在圆桌上点盾牌选人，再由底部按钮确认。 */
+  onTapSeat(e: WechatMiniprogram.TouchEvent) {
     const gv = this.data.gameView
-    if (!client || !gv || !gv.isPropose || !gv.canPropose) return
+    const state = this.client ? this.client.getState() : null
     const id = e.currentTarget.dataset.id as string
-    if (!id) return
-    const state = client.getState()
-    if (!state.snap || !state.snap.game) return
-    this.gameUi.selected = toggleMemberSelection(this.gameUi.selected, id, state.snap.game.team_size)
+    if (!gv || !gv.pickMode || !id || !state || !state.snap || !state.snap.game) return
+    const seat = gv.seats.find((s) => s.id === id)
+    if (!seat || seat.disabled) return
+    if (gv.pickMode === 'propose') {
+      const next = toggleMemberSelection(this.gameUi.selected, id, state.snap.game.team_size)
+      this.gameUi.pickFull = next === this.gameUi.selected
+      this.gameUi.selected = next
+    } else if (gv.pickMode === 'lady') {
+      this.gameUi.ladyPick = id
+    } else {
+      this.gameUi.assassinPick = id
+    }
     this.refreshGameView()
   },
 
@@ -485,7 +572,7 @@ Page({
     const state = client.getState()
     if (!state.snap || !state.snap.game) return
     const action = buildProposeAction(this.gameUi.selected, state.snap.game.team_size, state.snap.game.can_propose)
-    if (action) client.send(action)
+    if (action) this.submit(action)
   },
 
   onVote(e: WechatMiniprogram.TouchEvent) {
@@ -495,7 +582,7 @@ Page({
     if (!state.snap || !state.snap.game) return
     const approve = e.currentTarget.dataset.value === '1'
     const action = buildVoteAction(approve, state.snap.game.can_vote, Date.now() < this.gameUi.cooldownUntil)
-    if (action) client.send(action)
+    if (action) this.submit(action)
   },
 
   onPickQuestCard(e: WechatMiniprogram.TouchEvent) {
@@ -503,7 +590,6 @@ Page({
     if (!state || !state.snap || !state.snap.game || !state.snap.game.can_play_quest) return
     if (Date.now() < this.gameUi.cooldownUntil) return
     this.gameUi.questPick = e.currentTarget.dataset.value === '1'
-    this.gameUi.questHint = ''
     this.refreshGameView()
   },
 
@@ -514,46 +600,37 @@ Page({
     const state = client.getState()
     if (!state.snap || !state.snap.game || !state.snap.game.can_play_quest) return
     const res = resolveQuestSubmit(this.gameUi.questPick, state.snap.game.my_role.team)
-    if (res.kind === 'hint') {
+    if (res.kind === 'blocked') {
+      // 规则那行字所有人都一直看得到，这里只清掉选择，不能多出任何好人专属的提示
       this.gameUi.questPick = null
-      this.gameUi.questHint = res.hint
       this.refreshGameView()
       return
     }
-    if (res.kind === 'send') client.send(res.action)
+    if (res.kind === 'send') this.submit(res.action)
   },
 
-  onInspectPlayer(e: WechatMiniprogram.TouchEvent) {
+  onConfirmInspect() {
     const client = this.client
     if (!client) return
     const state = client.getState()
     const game = state.snap ? state.snap.game : null
     if (!game) return
-    const targetId = e.currentTarget.dataset.id as string
     const action = buildInspectAction(
-      targetId,
+      this.gameUi.ladyPick,
       game.can_inspect,
       game.lady ? game.lady.inspectable_ids : [],
       Date.now() < this.gameUi.cooldownUntil,
     )
-    if (action) client.send(action)
-  },
-
-  onPickAssassin(e: WechatMiniprogram.TouchEvent) {
-    if (!this.data.gameView || !this.data.gameView.canAssassinate) return
-    const id = e.currentTarget.dataset.id as string
-    if (!id) return
-    this.gameUi.assassinPick = id
-    this.refreshGameView()
+    if (action) this.submit(action)
   },
 
   onConfirmAssassin() {
     const client = this.client
     if (!client) return
     const state = client.getState()
-    if (!state.snap || !state.snap.game) return
+    if (!state.snap || !state.snap.game || Date.now() < this.gameUi.cooldownUntil) return
     const action = buildAssassinateAction(this.gameUi.assassinPick, state.snap.game.can_assassinate)
-    if (action) client.send(action)
+    if (action) this.submit(action)
   },
 
   onToggleAbortConfirm() {
@@ -571,17 +648,12 @@ Page({
 
   onBackToLobby() {
     if (!this.client || !this.data.gameView || this.data.gameView.actionLocked) return
-    this.client.send({ type: 'back_to_lobby' })
+    this.submit({ type: 'back_to_lobby' })
   },
 
   onLeaveFinishedRoom() {
     if (!this.data.gameView || this.data.gameView.actionLocked) return
     this.onLeaveRoom()
-  },
-
-  onToggleHistory() {
-    this.gameUi.showHistory = !this.gameUi.showHistory
-    this.refreshGameView()
   },
 
   onToggleProposal(e: WechatMiniprogram.TouchEvent) {

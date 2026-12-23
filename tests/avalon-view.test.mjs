@@ -4,6 +4,9 @@ import {
   buildLobbyView,
   buildGameView,
   initialGameLocalUi,
+  beastSrc,
+  seatStyle,
+  shortName,
   syncGameLocalUi,
 } from '../.test-build/utils/avalon-view.js'
 
@@ -28,12 +31,14 @@ function makeRoom(overrides = {}) {
 }
 
 test('大厅：非房主只读、离线提示与禁开局', () => {
-  const vm = buildLobbyView(me, makeRoom(), '')
+  const vm = buildLobbyView(me, makeRoom(), { pickedId: 'p3', confirmKick: true })
   assert.equal(vm.isHost, false)
   assert.equal(vm.startDisabled, true)
   assert.ok(vm.offlineWarning.includes('离线玩家'))
   assert.ok(vm.settings.every((s) => s.disabled))
-  assert.ok(vm.players.every((p) => !p.canRemove))
+  assert.equal(vm.tools, null) // 非房主点盾牌不出现管理工具
+  assert.equal(vm.title, '还差 2 人')
+  assert.equal(vm.emptySeats.length, 2)
 })
 
 test('大厅：房主排序/两步踢人/开关禁用态/config_warning/仙女提示', () => {
@@ -42,20 +47,44 @@ test('大厅：房主排序/两步踢人/开关禁用态/config_warning/仙女�
     settings: { mordred: true, oberon: true, lady: true },
     config_warning: '当前 3 人局不能使用过多可选坏人',
   })
-  const vm = buildLobbyView(me, room, 'p3')
+  const vm = buildLobbyView(me, room, { pickedId: 'p3', confirmKick: false })
   assert.equal(vm.isHost, true)
-  assert.equal(vm.configWarning, room.config_warning)
-  assert.ok(vm.ladyHint.includes('建议 7 人以上'))
-  assert.equal(vm.players[0].moveLeftDisabled, true)
-  assert.equal(vm.players[2].moveRightDisabled, true)
-  const p3 = vm.players.find((p) => p.id === 'p3')
-  assert.equal(p3.canRemove, false)
-  assert.equal(p3.confirmingKick, true)
-  const meRow = vm.players.find((p) => p.id === 'me')
-  assert.equal(meRow.canRemove, false) // 不能踢自己
+  assert.equal(vm.configWarning, '') // 人没到齐时桌面已写明还差几人，不重复报错
+  assert.deepEqual(
+    [vm.tools.title, vm.tools.canForward, vm.tools.canBackward, vm.tools.canRemove, vm.tools.confirmKick],
+    ['3 号 离线玩家', true, false, true, false],
+  )
+  assert.equal(buildLobbyView(me, room, { pickedId: 'p3', confirmKick: true }).tools.confirmKick, true)
+  const self = buildLobbyView(me, room, { pickedId: 'me', confirmKick: true }).tools
+  assert.equal(self.canForward, false)
+  assert.equal(self.canRemove, false) // 不能踢自己
+  assert.equal(self.confirmKick, false)
   const oberon = vm.settings.find((s) => s.key === 'oberon')
   assert.equal(oberon.disabled, false) // 已勾选时允许关闭
-  assert.equal(oberon.disabledNote, '人数不足 7 人，请关闭后开局')
+  assert.ok(oberon.desc.includes('请先关掉'))
+})
+
+test('大厅：满 5 人后显示配置警告与仙女提示，配置不合法不能开局', () => {
+  const players = Array.from({ length: 5 }, (_, i) => ({ id: i ? `p${i}` : 'me', nickname: `玩家${i}`, avatar: '🦊', seat: i + 1, online: true }))
+  const bad = buildLobbyView(me, makeRoom({ host_id: 'me', players, settings: { mordred: false, oberon: true, lady: true }, config_warning: '5 到 6 人局不能使用奥伯伦' }), { pickedId: '', confirmKick: false })
+  assert.equal(bad.configWarning, '5 到 6 人局不能使用奥伯伦')
+  assert.equal(bad.startDisabled, true)
+  assert.ok(bad.ladyHint.includes('更适合 7 人以上'))
+  const ok = buildLobbyView(me, makeRoom({ host_id: 'me', players }), { pickedId: '', confirmKick: false })
+  assert.equal(ok.startDisabled, false)
+  assert.equal(ok.title, '5 人到齐')
+})
+
+test('圆桌：自己坐正下方，下一位在顺时针方向（屏幕左侧）', () => {
+  const at = (i, meIndex, n) => seatStyle(i, meIndex, n).match(/[\d.]+/g).map(Number)
+  for (const n of [5, 7, 10]) {
+    for (const meIndex of [0, 2, n - 1]) {
+      const [left, top] = at(meIndex, meIndex, n)
+      assert.equal(left, 50)
+      assert.ok(top > 80)
+      assert.ok(at((meIndex + 1) % n, meIndex, n)[0] < 50)
+    }
+  }
 })
 
 function makeGame(phase = 'role_reveal', overrides = {}) {
@@ -118,9 +147,9 @@ test('对局：身份按住才显示，view 中不含服务端未下发的他人
   const hidden = buildGameView(game, makeRoom({ status: 'playing' }), me, initialGameLocalUi(0), 600)
   assert.equal(hidden.holdRole, false)
   assert.equal(hidden.isRoleReveal, true)
-  assert.deepEqual(hidden.vision.map((v) => v.tag), ['坏人阵营'])
-  // 非结算阶段绝不能出现 allRoles 内容
-  assert.deepEqual(hidden.allRoles, [])
+  assert.deepEqual(hidden.visionRows.map((v) => v.tag), ['坏人阵营', '', '', '']) // 固定四行，形状不泄露角色
+  // 非结算阶段桌上绝不能出现身份
+  assert.ok(hidden.seats.every((s) => s.roleName === '' && s.team === ''))
   assert.equal(JSON.stringify(hidden).includes('assassin_target_id'), false)
 })
 
@@ -134,6 +163,10 @@ test('对局：任务出牌好人与坏人看到完全相同的按钮', () => {
   assert.deepEqual(v1.questButtons, v2.questButtons)
   assert.equal(v1.questButtons.length, 2)
   assert.deepEqual(v1.questButtons.map((b) => b.label), ['成功', '失败'])
+  const flipped = buildGameView(g1, makeRoom({ status: 'playing' }), me, { ...ui, cardsFlipped: true }, 1000)
+  assert.deepEqual(flipped.questButtons.map((b) => [b.label, b.value, b.selected]), [['失败', '0', true], ['成功', '1', false]])
+  assert.equal(v1.visionRows.length, 4)
+  assert.equal(v1.visionRows[0].text, '你没有额外视野')
 })
 
 test('对局：阶段切换重置本地选择并锁 500ms 冷却', () => {
@@ -155,12 +188,15 @@ test('对局：投票只展示未投名单，不展示具体谁投赞成/否决'
     proposal: { round: 1, attempt: 1, leader_id: 'me', member_ids: ['me', 'p2'], pending_ids: ['p3', 'p4'], voted_count: 3 },
     can_vote: false,
     my_vote_submitted: true,
+    // 上一轮提案的票已公开，但投票阶段桌上不亮任何票
+    proposals_history: [{ round: 1, attempt: 1, leader_id: 'p2', member_ids: ['p2'], result: 'rejected', approves: 1, votes: { me: true } }],
   })
   const vm = buildGameView(game, makeRoom({ status: 'playing' }), me, { ...initialGameLocalUi(0), cooldownKey: 'vote:1:1' }, 1000)
   assert.equal(vm.isVote, true)
   assert.equal(vm.hasProposal, true)
   assert.equal(vm.pendingCount, 2)
-  assert.equal(vm.pendingNamesText, '乙、丙')
+  assert.ok(vm.seats.every((s) => s.ballot === ''))
+  assert.deepEqual(vm.seats.filter((s) => s.picked).map((s) => s.id), ['me', 'p2'])
   assert.equal(vm.canVote, false)
   assert.equal(vm.votedCount, 3)
 })
@@ -173,26 +209,29 @@ test('对局：湖中仙女与结算公开、历史票型展开', () => {
   const lvm = buildGameView(ladyGame, makeRoom({ status: 'playing' }), me, initialGameLocalUi(0), 1000)
   assert.equal(lvm.isLady, true)
   assert.equal(lvm.canInspect, true)
-  assert.equal(lvm.ladyPickList.find((p) => p.id === 'p2').allowed, true)
-  assert.equal(lvm.ladyPickList.find((p) => p.id === 'me').allowed, false)
+  assert.equal(lvm.pickMode, 'lady')
+  assert.equal(lvm.seats.find((p) => p.id === 'p2').disabled, false)
+  assert.equal(lvm.seats.find((p) => p.id === 'me').disabled, true)
+  assert.equal(lvm.ladyConfirmDisabled, true) // 先选人，再确认
+  assert.equal(buildGameView(ladyGame, makeRoom({ status: 'playing' }), me, { ...initialGameLocalUi(0), ladyPick: 'p2' }, 1000).ladyConfirmDisabled, false)
   assert.equal(lvm.holdLady, false)
   assert.equal(lvm.ladyChecks[0].factionLabel, '好人')
 
   const over = makeGame('game_over', {
     winner: 'evil',
     win_reason: '刺客成功刺杀了梅林，坏人翻盘获胜',
-    all_roles: [{ id: 'p1', nickname: '我', avatar: '🦊', seat: 1, role: 'merlin', role_name: '梅林', team: 'good' }],
+    all_roles: [{ id: 'me', nickname: '我', avatar: '🦊', seat: 1, role: 'merlin', role_name: '梅林', team: 'good' }],
     proposals_history: [{ round: 1, attempt: 1, leader_id: 'me', member_ids: ['me'], result: 'approved', approves: 3, votes: { me: true, p2: false } }],
     quests: [{ round: 1, team_ids: ['me'], fail_count: 1, success: false }],
   })
   const ovm = buildGameView(over, makeRoom({ status: 'playing' }), me, { ...initialGameLocalUi(0), expandedProposal: '1-1' }, 1000)
   assert.equal(ovm.isGameOver, true)
-  assert.equal(ovm.winnerTitle, '邪恶阵营获胜')
-  assert.equal(ovm.allRoles[0].roleName, '梅林')
+  assert.equal(ovm.centreTitle, '邪恶阵营获胜')
+  assert.equal(ovm.seats[0].roleName, '梅林')
   assert.equal(ovm.proposalRecords[0].expanded, true)
-  assert.equal(ovm.proposalRecords[0].votes[0].voteText, '赞成')
-  assert.equal(ovm.proposalRecords[0].votes[1].voteText, '否决')
-  assert.equal(ovm.questRecords[0].text.includes('1 张失败票'), true)
+  assert.equal(ovm.proposalRecords[0].lines[2].text, '1 号 我')
+  assert.equal(ovm.proposalRecords[0].lines[3].text, '2 号 甲、3 号 乙、4 号 丙、5 号 丁')
+  assert.equal(ovm.questRecords[0].detail.includes('1 张失败牌'), true)
 })
 
 test('回归：进入 quest 阶段时服务端 proposal 不含 pending_ids/voted_count 也不崩溃', () => {
@@ -207,9 +246,10 @@ test('回归：进入 quest 阶段时服务端 proposal 不含 pending_ids/voted
   assert.equal(vm.isQuest, true)
   assert.equal(vm.pendingCount, 0)
   assert.equal(vm.votedCount, 0)
-  assert.equal(vm.questTeamChips.length, 2)
+  assert.equal(vm.seats.filter((s) => s.picked).length, 2)
   assert.equal(vm.hasProposal, false) // vote 面板不在 quest 渲染
-  assert.equal(vm.proposalRecords[0].votes.length, 5) // 历史票型仍正常渲染
+  assert.equal(vm.seats.find((s) => s.id === 'me').ballot, 'yes') // 刚亮的票翻在盾牌旁
+  assert.equal(vm.seats.find((s) => s.id === 'p3').ballot, '')
 })
 
 test('对局：assassinate 阶段 can_assassinate 权限与确认按钮禁用映射', () => {
@@ -218,12 +258,37 @@ test('对局：assassinate 阶段 can_assassinate 权限与确认按钮禁用映
   const vm1 = buildGameView(canPick, makeRoom({ status: 'playing' }), me, baseUi, 1000)
   assert.equal(vm1.isAssassinate, true)
   assert.equal(vm1.canAssassinate, true)
-  assert.equal(vm1.assassinPickList.length, 5)
+  assert.equal(vm1.pickMode, 'assassin')
+  assert.equal(vm1.seats.find((p) => p.id === 'me').disabled, true)
   assert.equal(vm1.assassinConfirmDisabled, true) // 未选目标不能确认
   const withPick = buildGameView(canPick, makeRoom({ status: 'playing' }), me, { ...baseUi, assassinPick: 'p3' }, 1000)
   assert.equal(withPick.assassinConfirmDisabled, false)
-  assert.equal(withPick.assassinPickList.find((p) => p.id === 'p3').selected, true)
+  assert.equal(withPick.seats.find((p) => p.id === 'p3').picked, true)
 
   const noPerm = buildGameView(makeGame('assassinate', { can_assassinate: false }), makeRoom({ status: 'playing' }), me, baseUi, 1000)
   assert.equal(noPerm.canAssassinate, false)
+  assert.equal(noPerm.pickMode, '')
+})
+
+test('出牌左右位置随阶段重新随机，同一轮内保持不变；选满提示不改动已选', () => {
+  const game = makeGame('quest', { can_play_quest: true })
+  const a = syncGameLocalUi(initialGameLocalUi(0), game, 1000, () => 0.1)
+  assert.equal(a.cardsFlipped, true)
+  assert.equal(syncGameLocalUi(a, game, 1100, () => 0.9).cardsFlipped, true)
+  assert.equal(syncGameLocalUi(a, { ...game, round: game.round + 1 }, 1200, () => 0.9).cardsFlipped, false)
+  const propose = makeGame('propose', { can_propose: true })
+  const vm = buildGameView(propose, makeRoom({ status: 'playing' }), me, { ...initialGameLocalUi(0), pickFull: true }, 1000)
+  assert.ok(vm.centreText.startsWith('已选满'))
+})
+
+test('头像映射到单色兽形，不认识的头像回退为文字', () => {
+  assert.equal(beastSrc('🦉'), '/assets/avalon/beast-1.svg')
+  assert.equal(beastSrc('🐙', true), '/assets/avalon/beast-16-ink.svg')
+  assert.equal(beastSrc('🍎'), '')
+})
+
+test('名牌截断：默认昵称完整显示，过长的补省略号', () => {
+  assert.equal(shortName('白鸽信使23'), '白鸽信使23')
+  assert.equal(shortName('Kevin'), 'Kevin')
+  assert.equal(shortName('小美美美美美美'), '小美美美…')
 })

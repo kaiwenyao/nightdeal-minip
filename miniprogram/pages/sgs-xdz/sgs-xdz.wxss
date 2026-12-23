@@ -14,7 +14,7 @@ page {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: 16rpx;
   margin-bottom: var(--space-4);
 }
 
@@ -55,7 +55,8 @@ page {
 .status-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .remind-card {
@@ -69,7 +70,7 @@ page {
 .remind-head {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 12rpx;
   margin-bottom: var(--space-3);
 }
 
@@ -92,7 +93,6 @@ page {
 .remind-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
 }
 
 .remind-desc {
@@ -104,13 +104,12 @@ page {
 .remind-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .remind-item {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: 12rpx;
   background: #fdf6f6;
   border: 2rpx solid rgba(184, 58, 58, 0.16);
   border-radius: var(--radius-sm);
@@ -197,17 +196,17 @@ page {
 .suit-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  margin-right: -12rpx;
+  margin-bottom: -12rpx;
 }
 
 .suit-btn {
-  width: calc(50% - var(--space-2));
+  width: calc(50% - 12rpx);
   min-height: 200rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
   border: 2rpx solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -275,3 +274,20 @@ page {
   color: var(--color-success);
   font-weight: var(--font-semibold);
 }
+
+/* Skyline 在竖排和换行的 flex 里不把 gap 算进容器高度，内容会被裁掉，所以这里用 margin */
+.status-chips > view, .status-chips > text, .status-chips > button { margin-right: 12rpx; margin-bottom: 12rpx; }
+
+.remind-body > view, .remind-body > text, .remind-body > input, .remind-body > button { margin-top: 12rpx; }
+.remind-body > view:first-child, .remind-body > text:first-child { margin-top: 0; }
+
+.remind-list > view, .remind-list > text, .remind-list > input, .remind-list > button { margin-top: 8rpx; }
+.remind-list > view:first-child, .remind-list > text:first-child { margin-top: 0; }
+
+.suit-grid > view, .suit-grid > text, .suit-grid > button { margin-right: 12rpx; margin-bottom: 12rpx; }
+
+.suit-btn > view, .suit-btn > text, .suit-btn > input, .suit-btn > button { margin-top: 8rpx; }
+.suit-btn > view:first-child, .suit-btn > text:first-child { margin-top: 0; }
+
+/* 原生 button 在 Skyline 下宽度锁死，改用 view，自己居中 */
+.clear-btn { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }

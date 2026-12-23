@@ -4,5 +4,6 @@
     "ui-card": "/components/ui-card/ui-card",
     "ui-button": "/components/ui-button/ui-button",
     "ui-state-panel": "/components/ui-state-panel/ui-state-panel"
-  }
+  },
+  "navigationBarTextStyle": "white"
 }

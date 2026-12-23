@@ -1,17 +1,17 @@
-<navigation-bar title="李傕概率判定" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="李傕概率判定" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <text class="card-title">李傕概率判定</text>
     <text class="card-desc">输入三个结果概率（总和需为 100），再执行随机判定。</text>
     <view class="preset-list">
-      <button
+      <view aria-role="button"
         wx:for="{{presets}}"
         wx:key="label"
         class="preset-btn"
         data-preset="{{item.values}}"
         bind:tap="handlePreset"
-      >{{item.label}}</button>
-      <button class="preset-btn preset-btn--text" bind:tap="handleClear">清空</button>
+      >{{item.label}}</view>
+      <view aria-role="button" class="preset-btn preset-btn--text" bind:tap="handleClear">清空</view>
     </view>
   </view>
 
@@ -82,10 +82,10 @@
         </view>
       </view>
 
-      <button
+      <view aria-role="button"
         class="generate-btn {{!isValid ? 'generate-btn--disabled' : ''}}"
         bind:tap="handleGenerate"
-      >执行随机判定</button>
+      >执行随机判定</view>
     </view>
   </view>
 

@@ -1,4 +1,4 @@
-<navigation-bar title="审配博弈" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="审配博弈" back="{{true}}" color="#f5f8f7" background="#1a4750"></navigation-bar>
 <scroll-view class="page-shell" scroll-y type="list">
   <view class="header-card">
     <view class="header-top">
@@ -6,7 +6,7 @@
         <text class="card-title">审配 · 守邺对策</text>
         <text class="card-desc">本页只做审配方决策：成为其他角色使用牌的唯一目标后选守策即可；对方的攻策（全力攻城 / 分兵围城）当场公布，对照技能须知判定对策成败。</text>
       </view>
-      <button class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</button>
+      <view aria-role="button" class="clear-btn {{clearBtnDisabled ? 'clear-btn--disabled' : ''}}" bind:tap="handleClear">清空</view>
     </view>
     <view class="status-chips">
       <text class="chip-primary">你的守策：{{selectedSchemeLabel}}</text>

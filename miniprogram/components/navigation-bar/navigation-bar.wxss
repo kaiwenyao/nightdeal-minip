@@ -62,8 +62,8 @@
 .weui-navigation-bar__btn_goback {
   width: 14px;
   height: 14px;
-  border-left: 2px solid var(--nav-back-color);
-  border-bottom: 2px solid var(--nav-back-color);
+  border-left: 2px solid #f5f8f7;
+  border-bottom: 2px solid #f5f8f7;
   transform: rotate(45deg) translate(2px, -2px);
   box-sizing: border-box;
 }
