@@ -1,220 +1,442 @@
-<!--
-  阿瓦隆游戏页面
-  支持完整的游戏流程：身份查看、组队、投票、任务执行、刺杀
--->
-
-<view class="container">
-  <!-- 加载状态 -->
-  <view wx:if="{{pageState === 'loading'}}" class="loading-state">
-    <view class="loading-spinner"></view>
-    <text class="loading-text">加载中...</text>
+<navigation-bar title="阿瓦隆" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="page-shell av-shell" scroll-y type="list">
+  <!-- 全局横幅：服务端错误 / 断线 / 离开或被踢通知 -->
+  <view wx:if="{{error}}" class="av-alert av-alert-error" data-testid="error-banner" bind:tap="onClearError">
+    <text>{{error}}</text>
+    <text class="av-alert-close">点按关闭</text>
+  </view>
+  <view wx:if="{{!connected && (pageMode === 'home' || pageMode === 'lobby' || pageMode === 'game' || pageMode === 'syncing' || pageMode === 'restoring')}}" class="av-alert av-alert-warn" data-testid="offline-banner">
+    连接断开，正在自动重连…（座位与身份已保留）
+  </view>
+  <view wx:if="{{notice}}" class="av-alert av-alert-info" data-testid="notice-banner" bind:tap="onClearNotice">
+    <text>{{notice}}</text>
+    <text class="av-alert-close">点按关闭</text>
   </view>
 
-  <!-- 错误状态 -->
-  <view wx:elif="{{pageState === 'error'}}" class="error-state">
-    <text class="error-text">{{pageError}}</text>
-    <button class="btn-retry" bindtap="handleBackRoom">返回房间</button>
+  <!-- 加载 / 同步中 -->
+  <view wx:if="{{pageMode === 'loading' || pageMode === 'syncing'}}" class="av-card av-center av-loading-card">
+    <text class="av-loading-icon">⚔️</text>
+    <text class="av-muted">{{pageMode === 'loading' ? '正在进入阿瓦隆…' : '正在同步牌局…'}}</text>
   </view>
 
-  <!-- 游戏主界面 -->
-  <view wx:else class="game-container">
-    <!-- 顶部信息栏 -->
-    <view class="top-bar">
-      <view class="round-info">
-        <text class="round-label">第 {{round}} 轮</text>
-        <text class="phase-label">{{phaseName}}</text>
-      </view>
-      <view class="score-display">
-        <view class="score-item good">
-          <text class="score-label">好人</text>
-          <text class="score-value">{{goodScore}}</text>
-        </view>
-        <view class="score-divider">VS</view>
-        <view class="score-item evil">
-          <text class="score-label">坏人</text>
-          <text class="score-value">{{evilScore}}</text>
-        </view>
-      </view>
-      <view wx:if="{{rejectedTeamVoteCount > 0}}" class="rejected-count">
-        <text>连续否决: {{rejectedTeamVoteCount}}/5</text>
-      </view>
+  <!-- 本地有 Cookie 但网络未恢复：不直接丢弃会话 -->
+  <view wx:elif="{{pageMode === 'restoring'}}" class="av-card av-center">
+    <text class="av-loading-icon">🛰️</text>
+    <text class="av-card-title mt-sm">正在恢复你的会话</text>
+    <text class="av-muted mt-xs">已找到本地登录凭证{{restoreRoomCode ? '（原房间 ' + restoreRoomCode + '）' : ''}}，请稍候或检查网络后重试。</text>
+    <view class="av-btn av-btn-primary av-btn-block mt-md {{(restoreBusy) ? 'is-disabled' : ''}}" bind:tap="onRetryRestore">{{restoreBusy ? '重试中…' : '重试连接'}}</view>
+    <view class="av-btn av-btn-ghost av-btn-block mt-sm {{(restoreBusy) ? 'is-disabled' : ''}}" bind:tap="onResetToFreshEnter">放弃本地会话，换个昵称重新进入</view>
+  </view>
+
+  <!-- 未进入：昵称 + emoji 头像免注册（与网页一致） -->
+  <view wx:elif="{{pageMode === 'enter'}}" class="av-stack">
+    <view class="av-hero">
+      <text class="av-crest">⚔️</text>
+      <text class="av-hero-title">阿瓦隆</text>
+      <text class="av-hero-sub">面对面面杀助手 · 发身份、投票、计分，讨论全当面</text>
     </view>
-
-    <!-- 任务历史 -->
-    <view class="quest-history">
-      <view wx:for="{{questHistoryDisplay}}" wx:key="round" class="quest-item {{item.succeeded ? 'success' : 'fail'}}">
-        <text class="quest-round">R{{item.round}}</text>
-        <text class="quest-result">{{item.resultIcon}}</text>
+    <view class="av-card">
+      <text class="av-card-title">给自己起个代号</text>
+      <text class="av-field-label mt-md">昵称</text>
+      <view class="av-row mt-xs">
+        <input class="av-input av-grow" maxlength="20" placeholder="输入昵称" value="{{enterNick}}" bindinput="onEnterNickInput" />
+        <view class="av-btn av-btn-outline av-icon-btn ml-sm" aria-label="随机昵称" bind:tap="onRandomEnterNick">🎲</view>
       </view>
-      <view wx:for="{{pendingQuests}}" wx:key="round" class="quest-item pending">
-        <text class="quest-round">R{{item.round}}</text>
-        <text class="quest-result">{{item.resultIcon}}</text>
+      <text class="av-field-label mt-md">头像</text>
+      <view class="av-avatar-grid mt-xs">
+        <view
+          wx:for="{{avatars}}"
+          wx:key="*this"
+          class="av-avatar-pick {{enterAvatar === item ? 'selected' : ''}}"
+          data-avatar="{{item}}"
+          bind:tap="onPickEnterAvatar"
+        >{{item}}</view>
       </view>
-    </view>
-
-    <!-- 角色信息面板 -->
-    <view class="role-panel" bindtap="handleToggleRole">
-      <view class="role-header">
-        <text class="role-title">我的身份</text>
-        <text class="toggle-icon">{{showRoleInfo ? '▼' : '▶'}}</text>
-      </view>
-      <view wx:if="{{showRoleInfo}}" class="role-content">
-        <view class="role-name {{myFaction}}">
-          <text>{{myRoleName || myRole}}</text>
-        </view>
-        <text class="role-desc">{{myRoleDesc}}</text>
-
-        <!-- 梅林看到的坏人 -->
-        <view wx:if="{{merlinSeeNames.length > 0}}" class="visibility-info">
-          <text class="visibility-title">你知道以下玩家是坏人：</text>
-          <view class="player-tags">
-            <text wx:for="{{merlinSeeNames}}" wx:key="*this" class="player-tag evil">
-              {{item}}
-            </text>
-          </view>
-        </view>
-
-        <!-- 派西维尔看到的梅林候选人 -->
-        <view wx:if="{{percivalSeeNames.length > 0}}" class="visibility-info">
-          <text class="visibility-title">以下玩家可能是梅林：</text>
-          <view class="player-tags">
-            <text wx:for="{{percivalSeeNames}}" wx:key="*this" class="player-tag mystery">
-              {{item}}
-            </text>
-          </view>
-        </view>
-
-        <!-- 邪恶阵营看到的同伴 -->
-        <view wx:if="{{evilCompanionNames.length > 0}}" class="visibility-info">
-          <text class="visibility-title">你的邪恶同伴：</text>
-          <view class="player-tags">
-            <text wx:for="{{evilCompanionNames}}" wx:key="*this" class="player-tag evil">
-              {{item}}
-            </text>
-          </view>
-        </view>
-      </view>
-    </view>
-
-    <!-- 玩家列表 -->
-    <view class="player-list">
-      <scroll-view scroll-y class="player-scroll" style="max-height: 600rpx;">
-        <view wx:for="{{playersWithState}}" wx:key="id" class="player-item {{item.isLeader ? 'leader' : ''}} {{!item.isConnected ? 'offline' : ''}} {{item.isSelected ? 'selected' : ''}} {{item.isInTeam ? 'in-team' : ''}}"
-              bindtap="handleSelectPlayer" data-player-id="{{item.id}}">
-          <view class="player-info">
-            <text class="player-seat">{{item.seatNo}}</text>
-            <text class="player-name">{{item.name}}</text>
-            <view wx:if="{{item.isLeader}}" class="leader-badge">👑</view>
-            <view wx:if="{{item.isHost}}" class="host-badge">房主</view>
-            <view wx:if="{{!item.isConnected}}" class="offline-badge">离线</view>
-          </view>
-          <view wx:if="{{item.id === myId}}" class="self-badge">我</view>
-        </view>
-      </scroll-view>
-    </view>
-
-    <!-- 身份揭示阶段 -->
-    <view wx:if="{{phase === 'role_reveal' && isHost}}" class="action-panel role-reveal">
-      <text class="panel-title">请所有玩家查看自己的身份</text>
-      <view class="action-buttons">
-        <button class="btn-primary" bindtap="handleBeginGame">开始组队</button>
-      </view>
-    </view>
-
-    <view wx:elif="{{phase === 'role_reveal' && !isHost}}" class="waiting-panel">
-      <text>查看你的身份，等待房主开始组队...</text>
-    </view>
-
-    <!-- 组队阶段 -->
-    <view wx:if="{{phase === 'team_building' && canProposeTeam}}" class="action-panel team-building">
-      <text class="panel-title">选择任务队员 ({{selectedPlayers.length}}/{{teamSize}})</text>
-      <view class="action-buttons">
-        <button class="btn-primary" bindtap="handleProposeTeam" disabled="{{selectedPlayers.length !== teamSize}}">
-          确认队伍
-        </button>
-      </view>
-    </view>
-
-    <view wx:elif="{{phase === 'team_building' && !canProposeTeam}}" class="waiting-panel">
-      <text>等待队长选择队伍...</text>
-    </view>
-
-    <!-- 投票阶段 -->
-    <view wx:if="{{phase === 'team_voting'}}" class="action-panel voting">
-      <text class="panel-title">投票决定是否通过队伍</text>
-      <view wx:if="{{proposedTeamNames.length > 0}}" class="team-display">
-        <text>队伍成员：</text>
-        <view class="team-members">
-          <text wx:for="{{proposedTeamNames}}" wx:key="*this" class="team-member">
-            {{item}}
-          </text>
-        </view>
-      </view>
-      <view wx:if="{{canVote && !hasVoted}}" class="action-buttons">
-        <button class="btn-approve" bindtap="handleTeamVote" data-vote="approve">同意</button>
-        <button class="btn-reject" bindtap="handleTeamVote" data-vote="reject">反对</button>
-      </view>
-      <view wx:else class="voted-status">
-        <!-- 重进页面时 hasVoted/myVote 已丢失，但服务端 canVote=false 仍表明已投过票 -->
-        <text wx:if="{{myVote}}">你已投票：{{myVote === 'approve' ? '同意' : '反对'}}</text>
-        <text wx:else>你已投票</text>
-        <text class="waiting-text">等待其他玩家投票...{{votedCount > 0 ? '（已投 ' + votedCount + ' 票）' : ''}}</text>
-      </view>
-      <view wx:if="{{canVote && !hasVoted && votedCount > 0}}" class="voting-progress">
-        <text class="waiting-text">已投 {{votedCount}} 票</text>
-      </view>
-    </view>
-
-    <!-- 任务执行阶段 -->
-    <view wx:if="{{phase === 'quest_action'}}" class="action-panel quest">
-      <text class="panel-title">执行任务</text>
-      <view wx:if="{{canPerformQuest && !hasPerformedQuest}}" class="action-buttons">
-        <button class="btn-success" bindtap="handleQuestAction" data-action="success">任务成功</button>
-        <button wx:if="{{myFaction === 'evil'}}" class="btn-fail" bindtap="handleQuestAction" data-action="fail">任务失败</button>
-      </view>
-      <!-- 已提交（含重进页面后本地标志丢失、以 canPerformQuest=false 判断的情况） -->
-      <view wx:elif="{{hasPerformedQuest || amInQuestTeam}}" class="voted-status">
-        <text>你已提交任务票</text>
-        <text class="waiting-text">等待其他队员提交...</text>
-      </view>
-      <view wx:else class="waiting-panel">
-        <text>等待任务队员执行...</text>
-      </view>
-    </view>
-
-    <!-- 刺杀阶段 -->
-    <view wx:if="{{phase === 'assassination'}}" class="action-panel assassination">
-      <text class="panel-title">刺杀梅林</text>
-      <view wx:if="{{canAssassinate}}" class="assassination-content">
-        <text class="assassination-hint">选择你认为是梅林的玩家进行刺杀：</text>
-        <view class="assassination-targets">
-          <view wx:for="{{players}}" wx:key="id" wx:if="{{item.id !== myId}}"
-                class="target-item {{assassinationTarget === item.id ? 'selected' : ''}}"
-                bindtap="handleSelectAssassinationTarget" data-player-id="{{item.id}}">
-            <text>{{item.name}}</text>
-          </view>
-        </view>
-        <button class="btn-assassinate" bindtap="handleAssassinate" disabled="{{!assassinationTarget}}">
-          确认刺杀
-        </button>
-      </view>
-      <view wx:else class="waiting-panel">
-        <text>等待刺客选择目标...</text>
-      </view>
-    </view>
-
-    <!-- 游戏结束 -->
-    <view wx:if="{{phase === 'finished' && gameResult}}" class="game-result">
-      <view class="result-header {{gameResult.winner}}">
-        <text class="result-title">{{gameResult.winner === 'good' ? '好人阵营获胜！' : '邪恶阵营获胜！'}}</text>
-      </view>
-      <view class="result-reason">
-        <text>{{gameResultReasonText}}</text>
-      </view>
-      <view wx:if="{{assassinatedPlayerName}}" class="assassination-result">
-        <text>被刺杀的玩家：{{assassinatedPlayerName}}</text>
-      </view>
-      <button class="btn-back" bindtap="handleBackRoom">返回房间</button>
+      <view class="av-btn av-btn-outline av-btn-block mt-md" bind:tap="onRandomEnterAvatar">🎲 换个头像</view>
+      <view class="av-btn av-btn-primary av-btn-block av-btn-lg mt-md {{(enterBusy || enterNick.length === 0) ? 'is-disabled' : ''}}" data-testid="enter-session-btn" bind:tap="onEnterSession">{{enterBusy ? '进入中…' : '进入阿瓦隆'}}</view>
     </view>
   </view>
-</view>
+
+  <!-- 首页（已进会话但未在房间）：资料编辑、创建/加入房间 -->
+  <view wx:elif="{{pageMode === 'home'}}" class="av-stack">
+    <view class="av-card">
+      <view class="av-row av-space-between">
+        <view class="av-row">
+          <text class="av-big-avatar">{{meAvatar}}</text>
+          <view class="ml-sm">
+            <text class="av-muted av-sm av-block">当前身份</text>
+            <text class="av-strong av-lg">{{meNickname}}</text>
+          </view>
+        </view>
+        <view class="av-btn av-btn-ghost av-btn-sm" bind:tap="onToggleEditProfile">{{editingProfile ? '取消' : '编辑'}}</view>
+      </view>
+      <view wx:if="{{editingProfile}}" class="mt-md">
+        <view class="av-row">
+          <input class="av-input av-grow" maxlength="20" value="{{profileNick}}" bindinput="onProfileNickInput" />
+          <view class="av-btn av-btn-outline av-icon-btn ml-sm" bind:tap="onRandomProfileNick">🎲</view>
+        </view>
+        <view class="av-avatar-grid mt-sm">
+          <view wx:for="{{avatars}}" wx:key="*this" class="av-avatar-pick {{profileAvatar === item ? 'selected' : ''}}" data-avatar="{{item}}" bind:tap="onPickProfileAvatar">{{item}}</view>
+        </view>
+        <view class="av-btn av-btn-primary av-btn-block mt-sm {{(profileBusy) ? 'is-disabled' : ''}}" bind:tap="onSaveProfile">{{profileBusy ? '保存中…' : '保存资料'}}</view>
+      </view>
+    </view>
+
+    <view class="av-card">
+      <text class="av-card-title">创建房间</text>
+      <text class="av-muted av-sm av-block mt-xs">建房后把 4 位房间号告诉身边的朋友，密码可选。</text>
+      <text class="av-field-label mt-md">房间密码（可选）</text>
+      <input class="av-input mt-xs" maxlength="32" value="{{createPw}}" placeholder="不设密码可留空" bindinput="onCreatePwInput" />
+      <view class="av-btn av-btn-primary av-btn-block av-btn-lg mt-md {{(homeBusy) ? 'is-disabled' : ''}}" data-testid="create-room-btn" bind:tap="onCreateRoom">{{homeBusy ? '创建中…' : '🏠 创建房间'}}</view>
+    </view>
+
+    <view class="av-card">
+      <text class="av-card-title">加入房间</text>
+      <text class="av-field-label mt-md">4 位房间号</text>
+      <input class="av-input av-code-input mt-xs" type="number" maxlength="4" value="{{joinCode}}" placeholder="例如 1234" data-testid="join-code-input" bindinput="onJoinCodeInput" />
+      <text class="av-field-label mt-md">房间密码（有密码时填写）</text>
+      <input class="av-input mt-xs" password="{{true}}" maxlength="32" value="{{joinPw}}" placeholder="无密码可留空" bindinput="onJoinPwInput" />
+      <view class="av-btn av-btn-secondary av-btn-block av-btn-lg mt-md {{(homeBusy) ? 'is-disabled' : ''}}" data-testid="join-room-btn" bind:tap="onJoinRoom">{{homeBusy ? '加入中…' : '进入房间'}}</view>
+    </view>
+  </view>
+
+  <!-- 房间大厅（与网页 Lobby 对齐） -->
+  <view wx:elif="{{pageMode === 'lobby' && lobbyView}}" class="av-stack">
+    <view class="av-card">
+      <view class="av-row av-space-between">
+        <view>
+          <text class="av-muted av-sm av-block">房间号（当面念给朋友）</text>
+          <text class="av-room-code" data-testid="room-code">{{lobbyView.code}}</text>
+        </view>
+        <view class="av-col-end">
+          <text wx:if="{{lobbyView.hasPassword}}" class="av-badge av-badge-gold">🔒 密码房</text>
+          <text class="av-link mt-xs" bind:tap="onCopyRoomCode">复制房号</text>
+          <text class="av-link mt-xs" bind:tap="onCopyInviteLink">复制邀请链接</text>
+        </view>
+      </view>
+      <text class="av-muted av-sm av-block mt-sm">在线状态、座位与设置实时同步 · {{connected ? '已连接' : '重连中'}}</text>
+    </view>
+
+    <view wx:if="{{lobbyView.configWarning}}" class="av-alert av-alert-warn" data-testid="config-warning">⚠️ {{lobbyView.configWarning}}（仍可勾选，开局时会按人数与角色规则校验）</view>
+    <view wx:if="{{lobbyView.ladyHint}}" class="av-alert av-alert-warn" data-testid="lady-warning">{{lobbyView.ladyHint}}</view>
+
+    <view class="av-card">
+      <text class="av-card-title">座位顺序</text>
+      <text class="av-muted av-sm av-block mt-xs">顺时针换队长，与现场围坐一致</text>
+      <view class="av-seat-list mt-sm" data-testid="seat-list">
+        <view wx:for="{{lobbyView.players}}" wx:key="id" class="av-seat-item {{item.online ? '' : 'offline'}}">
+          <view class="av-row av-space-between">
+            <view class="av-row av-grow">
+              <text class="av-seat-no">{{item.seat}}</text>
+              <text class="av-seat-avatar">{{item.avatar}}</text>
+              <view class="ml-sm av-name-wrap">
+                <view class="av-row av-wrap">
+                  <text class="av-strong">{{item.nickname}}</text>
+                  <text wx:if="{{item.isHost}}" class="av-tag av-tag-gold ml-xs">👑 房主</text>
+                  <text wx:if="{{item.isMe}}" class="av-tag ml-xs">我</text>
+                </view>
+                <text class="av-muted av-xs av-block mt-xs">{{item.statusText}}</text>
+              </view>
+            </view>
+            <view wx:if="{{lobbyView.isHost}}" class="av-row av-shrink0">
+              <view class="av-btn av-btn-outline av-mini-btn av-arrow-btn {{(item.moveLeftDisabled) ? 'is-disabled' : ''}}" data-index="{{index}}" data-delta="-1" bind:tap="onMoveSeat">←</view>
+              <view class="av-btn av-btn-outline av-mini-btn av-arrow-btn ml-xs {{(item.moveRightDisabled) ? 'is-disabled' : ''}}" data-index="{{index}}" data-delta="1" bind:tap="onMoveSeat">→</view>
+              <view wx:if="{{item.canRemove}}" class="av-btn av-btn-danger-outline av-mini-btn ml-xs" data-id="{{item.id}}" data-testid="kick-btn" bind:tap="onAskKick">移除</view>
+            </view>
+          </view>
+          <view wx:if="{{item.confirmingKick}}" class="av-kick-confirm mt-sm">
+            <text class="av-xs av-muted av-block">确认将 {{item.nickname}} 移出房间？</text>
+            <view class="av-row mt-xs">
+              <view class="av-btn av-btn-danger av-mini-btn av-kick-confirm-btn" data-id="{{item.id}}" data-testid="kick-confirm-btn" bind:tap="onConfirmKick">确认移除</view>
+              <view class="av-btn av-btn-outline av-mini-btn ml-sm" bind:tap="onCancelKick">取消</view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <text class="av-muted av-sm av-block mt-sm">{{lobbyView.countText}}</text>
+    </view>
+
+    <view class="av-card">
+      <text class="av-card-title">可选角色与规则</text>
+      <view wx:for="{{lobbyView.settings}}" wx:key="key" class="av-setting-row {{item.disabled ? 'disabled' : ''}}">
+        <view class="av-grow">
+          <view class="av-row av-wrap">
+            <text class="av-strong">{{item.label}}</text>
+            <text wx:if="{{item.disabledNote}}" class="av-muted av-xs ml-xs">（{{item.disabledNote}}）</text>
+          </view>
+          <text class="av-muted av-sm av-block mt-xs">{{item.desc}}</text>
+        </view>
+        <view
+          class="av-switch {{item.checked ? 'on' : ''}} {{item.disabled ? 'disabled' : ''}}"
+          role="switch"
+          aria-label="{{item.label}}"
+          aria-checked="{{item.checked}}"
+          data-key="{{item.key}}"
+          bind:tap="onToggleLobbySetting"
+        >
+          <view class="av-switch-knob"></view>
+        </view>
+      </view>
+
+      <view wx:if="{{lobbyView.isHost}}" class="mt-md av-pw-box">
+        <text class="av-field-label">房间密码（{{lobbyView.passwordLabel}}）</text>
+        <view class="av-row mt-xs">
+          <input class="av-input av-grow" maxlength="32" value="{{pwEdit}}" placeholder="输入新密码，留空并保存则取消密码" bindinput="onPwEditInput" />
+          <view class="av-btn av-btn-outline av-pw-save-btn ml-sm" data-testid="save-room-pw-btn" bind:tap="onSaveRoomPassword">保存</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{lobbyView.offlineWarning}}" class="av-alert av-alert-warn" data-testid="offline-start-warning">{{lobbyView.offlineWarning}}</view>
+
+    <view class="av-action-col">
+      <view wx:if="{{lobbyView.isHost}}" class="av-btn av-btn-primary av-btn-lg av-btn-block {{(lobbyView.startDisabled) ? 'is-disabled' : ''}}" data-testid="start-game-btn" bind:tap="onStartGame">{{lobbyView.startLabel}}</view>
+      <view wx:else class="av-waiting">等待房主开始游戏…</view>
+      <view class="av-btn av-btn-danger-outline av-btn-block mt-sm" data-testid="leave-room-btn" bind:tap="onLeaveRoom">离开房间</view>
+    </view>
+  </view>
+
+  <!-- 对局中（与网页 GameView 对齐） -->
+  <view wx:elif="{{pageMode === 'game' && gameView}}" class="av-stack">
+    <view class="av-card">
+      <view class="av-row av-space-between av-top-align">
+        <view class="av-grow">
+          <text class="av-muted av-sm">房间 <text class="av-strong">{{gameView.roomCode}}</text> · {{connected ? '🟢 实时同步' : '🔴 重连中'}}</text>
+          <text class="av-phase-title av-block mt-xs" data-testid="phase-name">{{gameView.phaseName}}</text>
+        </view>
+        <view class="av-col-end ml-sm">
+          <text class="av-badge av-badge-blue">第 {{gameView.round}} / 5 轮</text>
+          <text class="av-muted av-xs av-block mt-xs">队长：{{gameView.leaderText}}</text>
+          <text wx:if="{{gameView.hasLady}}" class="av-muted av-xs av-block mt-xs">🧚 仙女持有人：{{gameView.ladyHolderText}}</text>
+          <text class="av-xs av-block mt-xs {{gameView.rejectDanger ? 'av-danger-text' : 'av-muted'}}">本轮被否决：{{gameView.rejectCount}} / 5</text>
+        </view>
+      </view>
+
+      <view class="av-quest-board mt-md" data-testid="quest-board">
+        <view wx:for="{{gameView.questBoard}}" wx:key="round" class="av-quest-token {{item.status}}">
+          <text class="av-xs av-block">{{item.label}}</text>
+          <text class="av-xs av-strong av-block">{{item.sizeLabel}}</text>
+          <text class="av-q-mark av-block">{{item.mark}}</text>
+        </view>
+      </view>
+      <text class="av-muted av-xs av-center-text av-block mt-sm">带 * 的第 4 轮（7 人及以上）需 2 张失败票才算失败，其余轮次 1 张失败票即失败。</text>
+
+      <view wx:if="{{gameView.canAbort}}" class="mt-sm">
+        <view wx:if="{{gameView.confirmAbort}}" class="av-row av-justify-end av-wrap">
+          <view class="av-btn av-btn-danger-outline av-btn-sm" data-testid="confirm-abort-btn" bind:tap="onConfirmAbort">确认作废本局回大厅</view>
+          <view class="av-btn av-btn-ghost av-btn-sm ml-sm" bind:tap="onToggleAbortConfirm">取消</view>
+        </view>
+        <view wx:else class="av-right">
+          <text class="av-link av-muted av-sm" data-testid="abort-game-btn" bind:tap="onToggleAbortConfirm">作废本局回大厅</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 身份卡：按住才显示，松手隐藏 -->
+    <view
+      class="av-role-card {{gameView.holdRole ? 'revealed' : 'hidden-role'}} {{gameView.roleTeam}}"
+      data-testid="role-card"
+      bind:touchstart="onRoleTouchStart"
+      bind:touchend="onRoleTouchEnd"
+      bind:touchcancel="onRoleTouchEnd"
+      catch:touchmove="noop"
+    >
+      <view wx:if="{{gameView.holdRole}}" class="av-center">
+        <text class="av-muted av-xs">松开手指立即盖住</text>
+        <text class="av-my-role-name {{gameView.roleTeam}}" data-testid="my-role-name">{{gameView.myRoleName}}</text>
+        <text class="av-badge {{gameView.roleTeam === 'good' ? 'av-badge-blue' : 'av-badge-red'}} mt-xs">{{gameView.roleTeamName}}</text>
+        <text class="av-role-desc mt-sm">{{gameView.myRoleDesc}}</text>
+        <view wx:if="{{gameView.hasVision}}" class="av-vision-box mt-sm" data-testid="vision-list">
+          <text class="av-strong av-sm av-block">你开局能看到的人：</text>
+          <view wx:for="{{gameView.vision}}" wx:key="id" class="av-vision-row">
+            <text>{{item.text}}</text>
+            <text class="av-gold-text av-sm">{{item.tag}}</text>
+          </view>
+        </view>
+        <text wx:else class="av-muted av-sm av-block mt-sm">你的视野：只知道自己的身份，没有其他开局可见信息。</text>
+      </view>
+      <view wx:else class="av-center av-role-cover">
+        <text class="av-shield">🛡️</text>
+        <text class="av-strong av-lg av-block mt-xs">身份已盖住</text>
+        <text class="av-muted av-sm av-block mt-xs">按住这张卡才显示身份与视野，松手就隐藏</text>
+      </view>
+    </view>
+
+    <!-- 仙女查验结果：独立于阶段保留，按住才显示 -->
+    <view
+      wx:if="{{gameView.hasLadyChecks}}"
+      class="av-card av-lady-private"
+      data-testid="my-lady-results"
+      bind:touchstart="onLadyTouchStart"
+      bind:touchend="onLadyTouchEnd"
+      bind:touchcancel="onLadyTouchEnd"
+      catch:touchmove="noop"
+    >
+      <text class="av-strong av-sm av-block">🧚 我的仙女查验结果（仅你可见）</text>
+      <view wx:if="{{gameView.holdLady}}" class="mt-xs">
+        <view wx:for="{{gameView.ladyChecks}}" wx:key="key" class="av-row av-space-between mt-xs">
+          <text class="av-sm">{{item.text}}</text>
+          <text class="av-strong {{item.faction === 'good' ? 'av-blue-text' : 'av-danger-text'}}">{{item.factionLabel}}</text>
+        </view>
+      </view>
+      <text wx:else class="av-muted av-sm av-block mt-xs">按住这里查看，松手就隐藏</text>
+    </view>
+
+    <!-- role_reveal -->
+    <view wx:if="{{gameView.isRoleReveal}}" class="av-card">
+      <text class="av-card-title">查看身份</text>
+      <text class="av-muted av-sm av-block mt-xs">请各自按住上方身份卡查看，避免被邻座看到。看清后点击确认。</text>
+      <view wx:if="{{gameView.canConfirmRole}}" class="av-btn av-btn-primary av-btn-lg av-btn-block mt-md" data-testid="confirm-role-btn" bind:tap="onConfirmRole">我已看清身份，确认</view>
+      <view wx:else class="av-waiting mt-md" data-testid="role-confirmed-wait">已确认，等待其他人（{{gameView.roleConfirmedCnt}}/{{gameView.totalPlayers}}）</view>
+      <view class="av-chips mt-sm">
+        <text wx:for="{{gameView.confirmChips}}" wx:key="id" class="av-chip {{item.ok ? 'ok' : ''}}">{{item.text}}</text>
+      </view>
+    </view>
+
+    <!-- propose -->
+    <view wx:if="{{gameView.isPropose}}" class="av-card" data-testid="propose-panel">
+      <text class="av-card-title">组队 · 需选 {{gameView.teamSize}} 人</text>
+      <text class="av-muted av-sm av-block mt-xs">队长：<text class="av-strong">{{gameView.leaderText}}</text>。队长选够人数后全员投票，赞成过半（平票不算）才通过。</text>
+      <block wx:if="{{gameView.canPropose}}">
+        <view class="av-pick-grid mt-sm">
+          <view wx:for="{{gameView.pickList}}" wx:key="id" class="av-pick-btn {{item.selected ? 'selected' : ''}}" data-id="{{item.id}}" data-testid="propose-pick" bind:tap="onToggleMember">
+            <text class="av-pick-avatar">{{item.avatar}}</text>
+            <text class="av-sm av-block mt-xs">{{item.nameLine}}</text>
+            <text class="av-muted av-xs av-block">{{item.subText}}</text>
+          </view>
+        </view>
+        <view class="av-btn av-btn-primary av-btn-lg av-btn-block mt-md {{(gameView.proposeDisabled) ? 'is-disabled' : ''}}" data-testid="propose-submit-btn" bind:tap="onProposeTeam">{{gameView.proposeLabel}}</view>
+      </block>
+      <view wx:else class="av-waiting mt-md">等待队长 {{gameView.leaderText}} 提出队伍…</view>
+      <view wx:if="{{gameView.rejectFourWarning}}" class="av-alert av-alert-warn mt-md">⚠️ 本轮已连续 4 次被否决！下一次提案若再被否决（含平票），坏人直接获胜！</view>
+    </view>
+
+    <!-- vote -->
+    <view wx:if="{{gameView.isVote}}" class="av-card" data-testid="vote-panel">
+      <block wx:if="{{gameView.hasProposal}}">
+        <text class="av-card-title">全员投票（第 {{gameView.proposalAttempt}} 次提案）</text>
+        <text class="av-muted av-sm av-block mt-xs">全部投完后才公开每个人的票，现在只显示谁还没投。</text>
+        <view class="av-chips mt-sm">
+          <text wx:for="{{gameView.voteMembers}}" wx:key="id" class="av-chip selected">{{item.text}}</text>
+        </view>
+        <view class="av-pending-box mt-sm" data-testid="pending-voters">还未投票（{{gameView.pendingCount}} 人）：{{gameView.pendingNamesText}}</view>
+        <view wx:if="{{gameView.canVote}}" class="av-vote-row mt-md">
+          <view class="av-btn av-btn-approve av-grow {{(gameView.actionLocked) ? 'is-disabled' : ''}}" data-value="1" data-testid="vote-approve-btn" bind:tap="onVote">👍 赞成</view>
+          <view class="av-btn av-btn-reject av-grow ml-sm {{(gameView.actionLocked) ? 'is-disabled' : ''}}" data-value="0" data-testid="vote-reject-btn" bind:tap="onVote">👎 否决</view>
+        </view>
+        <view wx:else class="av-waiting mt-md" data-testid="vote-waiting">你已投票，等待其他人（{{gameView.votedCount}}/{{gameView.totalPlayers}}）…</view>
+      </block>
+      <text wx:else class="av-muted">正在同步提案…</text>
+    </view>
+
+    <!-- quest：好人与坏人完全相同样式和数量的两个按钮 -->
+    <view wx:if="{{gameView.isQuest}}" class="av-card" data-testid="quest-panel">
+      <text class="av-card-title">任务出牌</text>
+      <text class="av-muted av-sm av-block mt-xs">本轮任务 {{gameView.teamSize}} 人，需要 {{gameView.requiredFailText}}；只公布失败票数量，不公布谁出的。</text>
+      <view class="av-chips mt-sm">
+        <text wx:for="{{gameView.questTeamChips}}" wx:key="id" class="av-chip">{{item.text}}</text>
+      </view>
+      <view wx:if="{{gameView.canPlayQuest}}" class="mt-md">
+        <text class="av-muted av-sm av-center-text av-block">请先选择，再点确认出牌（界面人人一样）：</text>
+        <view class="av-quest-btn-row mt-sm">
+          <view
+            wx:for="{{gameView.questButtons}}"
+            wx:key="key"
+            class="av-quest-btn {{item.selected ? 'selected' : ''}} {{gameView.actionLocked ? 'disabled' : ''}}"
+            data-value="{{item.value}}"
+            data-testid="{{item.key === 'success' ? 'quest-success-btn' : 'quest-fail-btn'}}"
+            bind:tap="onPickQuestCard"
+          >{{item.label}}</view>
+        </view>
+        <view class="av-btn av-btn-primary av-btn-lg av-btn-block mt-md {{(gameView.questConfirmDisabled) ? 'is-disabled' : ''}}" data-testid="quest-confirm-btn" bind:tap="onConfirmQuest">确认出牌</view>
+        <text wx:if="{{gameView.questHint}}" class="av-gold-text av-sm av-center-text av-block mt-sm" data-testid="quest-hint">{{gameView.questHint}}</text>
+      </view>
+      <view wx:elif="{{gameView.myQuestSubmitted}}" class="av-waiting mt-md" data-testid="quest-waiting">你已出过任务牌，等待其他队员出牌…</view>
+      <view wx:else class="av-waiting mt-md" data-testid="quest-spectator">你不是本轮任务成员，请静候任务结果…</view>
+    </view>
+
+    <!-- lady -->
+    <view wx:if="{{gameView.isLady}}" class="av-card" data-testid="lady-panel">
+      <text class="av-card-title">🧚 湖中仙女查验</text>
+      <text class="av-muted av-sm av-block mt-xs">当前持有人：<text class="av-strong">{{gameView.ladyHolderText}}</text>（查完后按住页面上方的“我的仙女查验结果”查看，仙女交给被查的人）</text>
+      <block wx:if="{{gameView.canInspect}}">
+        <text class="av-sm av-block mt-sm">请选择一名未用过仙女且非本人的玩家查验阵营（只显示好人或坏人）：</text>
+        <view class="av-pick-grid mt-sm">
+          <view
+            wx:for="{{gameView.ladyPickList}}"
+            wx:key="id"
+            class="av-pick-btn {{item.disabled ? 'disabled' : ''}}"
+            data-id="{{item.id}}"
+            data-testid="lady-inspect-btn"
+            bind:tap="onInspectPlayer"
+          >
+            <text class="av-pick-avatar">{{item.avatar}}</text>
+            <text class="av-sm av-block mt-xs">{{item.nameLine}}</text>
+            <text class="av-muted av-xs av-block">{{item.subText}}</text>
+          </view>
+        </view>
+      </block>
+      <view wx:else class="av-waiting mt-md">等待持有人 {{gameView.ladyHolderText}} 查验…</view>
+    </view>
+
+    <!-- assassinate -->
+    <view wx:if="{{gameView.isAssassinate}}" class="av-card" data-testid="assassin-panel">
+      <text class="av-card-title">🗡️ 刺杀梅林</text>
+      <text class="av-muted av-sm av-block mt-xs">好人已完成 3 次任务！坏人请当面商量，最后由刺客在手机上下手。选中梅林坏人翻盘，否则好人获胜。</text>
+      <block wx:if="{{gameView.canAssassinate}}">
+        <view class="av-pick-grid mt-sm">
+          <view wx:for="{{gameView.assassinPickList}}" wx:key="id" class="av-pick-btn {{item.selected ? 'selected' : ''}}" data-id="{{item.id}}" data-testid="assassin-pick" bind:tap="onPickAssassin">
+            <text class="av-pick-avatar">{{item.avatar}}</text>
+            <text class="av-sm av-block mt-xs">{{item.nameLine}}</text>
+          </view>
+        </view>
+        <view class="av-btn av-btn-danger av-btn-lg av-btn-block mt-md {{(gameView.assassinConfirmDisabled) ? 'is-disabled' : ''}}" data-testid="assassin-confirm-btn" bind:tap="onConfirmAssassin">确认刺杀此人</view>
+      </block>
+      <view wx:else class="av-waiting mt-md" data-testid="assassin-waiting">坏人正在当面讨论并执行刺杀…</view>
+    </view>
+
+    <!-- game_over -->
+    <view wx:if="{{gameView.isGameOver}}" class="av-card" data-testid="game-over-panel">
+      <view class="av-result-banner {{gameView.winner}}">
+        <text class="av-result-icon av-block">{{gameView.winnerIcon}}</text>
+        <text class="av-card-title av-block mt-xs" data-testid="game-winner">{{gameView.winnerTitle}}</text>
+        <text class="av-sm av-block mt-xs">{{gameView.winReason}}</text>
+      </view>
+      <text class="av-strong av-block mt-md">全员身份公开 <text class="av-muted av-xs">（不公开谁出过失败票）</text></text>
+      <view class="av-reveal-grid mt-sm" data-testid="all-roles">
+        <view wx:for="{{gameView.allRoles}}" wx:key="id" class="av-reveal-item {{item.team}}">
+          <text class="av-big-avatar av-block">{{item.avatar}}</text>
+          <text class="av-sm av-strong av-block mt-xs">{{item.title}}</text>
+          <text class="av-role-pill {{item.team}} mt-xs">{{item.roleName}}</text>
+        </view>
+      </view>
+      <view wx:if="{{gameView.isHost}}" class="av-btn av-btn-primary av-btn-lg av-btn-block mt-md {{(gameView.actionLocked) ? 'is-disabled' : ''}}" data-testid="back-lobby-btn" bind:tap="onBackToLobby">回到大厅 · 再来一局</view>
+      <text wx:else class="av-muted av-sm av-center-text av-block mt-md">房主可点击“回到大厅”带大家开始下一局，你也可以直接离开房间。</text>
+      <view class="av-btn av-btn-secondary av-btn-block mt-sm {{(gameView.actionLocked) ? 'is-disabled' : ''}}" data-testid="leave-finished-btn" bind:tap="onLeaveFinishedRoom">离开房间</view>
+    </view>
+
+    <!-- 牌局记录 -->
+    <view class="av-card" data-testid="history-card">
+      <view class="av-row av-space-between" bind:tap="onToggleHistory">
+        <text class="av-strong">📜 牌局记录</text>
+        <text class="av-muted av-sm">{{gameView.showHistory ? '收起 ▲' : '展开 ▼'}}</text>
+      </view>
+      <view wx:if="{{gameView.showHistory}}" class="mt-sm">
+        <text wx:if="{{!gameView.hasHistory}}" class="av-muted av-sm">还没有已完成的投票或任务记录。</text>
+        <view wx:for="{{gameView.questRecords}}" wx:key="key" class="av-history-item {{item.cls}}">{{item.text}}</view>
+        <view wx:for="{{gameView.proposalRecords}}" wx:key="key" class="av-proposal-item">
+          <view class="av-row av-space-between" data-key="{{item.key}}" bind:tap="onToggleProposal">
+            <text class="av-sm av-grow">{{item.summary}}</text>
+            <text class="av-muted av-xs ml-xs">{{item.arrow}}</text>
+          </view>
+          <view wx:if="{{item.expanded}}" class="mt-xs">
+            <view wx:for="{{item.votes}}" wx:for-item="vote" wx:key="id" class="av-row av-space-between mt-xs">
+              <text class="av-sm">{{vote.nickname}}</text>
+              <text class="av-sm {{vote.cls === 'approve' ? 'av-blue-text' : 'av-danger-text'}}">{{vote.voteText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</scroll-view>

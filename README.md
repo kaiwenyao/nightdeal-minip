@@ -1,8 +1,9 @@
 # NightDeal Mini Program
 
-NightDeal 用户端微信小程序，覆盖游戏选择、微信登录、创建/加入房间、房间设置、实时房间同步和身份查看。
+NightDeal 微信小程序：阿瓦隆完整对齐 Go 版 NightDeal 网页的规则、交互与通信协议；三国杀（SGS）保留原有页面流程与纯前端工具页。
 
-> 当前 Avalon 只支持通用房间和身份查看；完整组队、公投、任务、刺杀流程尚未实现。SGS 同样复用通用身份查看流程。
+> - **阿瓦隆（已完整实现）**：昵称 + emoji 头像免注册进入，4 位房号、可选密码、排座与可选角色设置，以及按住查看身份与视野、组队、公投、任务、湖中仙女、刺杀、结算与再来一局全流程。后端使用 `https://api.nightdeal.kaiwen.dev`（WebSocket `wss://api.nightdeal.kaiwen.dev/ws`），与网页版同一后端、同一牌局协议，支持跨端同房游玩。
+> - **SGS（保持原代码不动）**：`pages/index`、`pages/room`、`pages/room-settings`、`pages/game` 及旧工具模块仍按原逻辑保留。线上旧 NestJS 后端已停用（`nightdeal.kaiwen.dev` 现为 Go 服务），因此 SGS 联机接口在线上不可用；`sgs-tools`、`sgs-concepts` 等纯前端页面仍可正常打开。
 
 ## 1. 技术栈
 
@@ -12,176 +13,99 @@ NightDeal 用户端微信小程序，覆盖游戏选择、微信登录、创建/
 | 语言 | TypeScript |
 | 渲染 | Skyline |
 | 组件框架 | glass-easel |
-| HTTP | `wx.request` 封装 |
-| Realtime | 基于 `wx.connectSocket` 的 Socket.IO 协议封装 |
-| 本地状态 | 微信加密 storage |
+| Avalon 网络 | `wx.request`（手动携带 `avalon_session` Cookie）+ `wx.connectSocket` 原生 `/ws` JSON 协议（`SocketTask`） |
+| SGS 实时连接（旧代码未动） | 基于 `wx.connectSocket` 的 Socket.IO 协议封装 |
+| 本地存储 | 微信加密 storage（Avalon Cookie 使用独立 key） |
 
 ## 2. 本地运行
 
 ### 2.1 前置条件
 
 - 微信开发者工具
-- Node.js 18+，仅用于安装类型依赖和本地检查
+- Node.js 20+（仅运行单测与类型检查；跑集成测试脚本需 Node 24+，使用内置 `fetch`/`WebSocket`/`node:test`）
+- 安装依赖：`npm install`（仅 `miniprogram-api-typings` 与 `typescript`，无新增运行时依赖）
 
-### 2.2 安装依赖
+### 2.2 在微信开发者工具中打开
 
-```bash
-npm install
-```
+1. 打开微信开发者工具，导入项目根目录（AppID 使用 `project.config.json` 中的配置）。
+2. 等待开发者工具编译；小程序负责 TS/WXML/WXSS 编译。
+3. **未配置合法域名前本地联调**：勾选「详情 → 本地设置 → 不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」（或在本地私有的 `project.private.config.json` 中设 `setting.urlCheck: false`，该文件已 gitignore，不入库）。
 
-当前主要依赖是 `miniprogram-api-typings` 和 TypeScript。
+Avalon 联调地址位于 `miniprogram/utils/avalon-protocol.ts`：
 
-### 2.3 在微信开发者工具中打开
+| 常量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `AVALON_BASE_URL` | `https://api.nightdeal.kaiwen.dev` | Avalon HTTP 接口根地址（REST `/api/*`） |
+| `AVALON_WS_URL` | `wss://api.nightdeal.kaiwen.dev/ws` | Avalon 原生 WebSocket 地址 |
 
-1. 打开微信开发者工具
-2. 导入项目，目录选择 `nightdeal-minip`
-3. AppID 使用项目配置或测试号
-4. 等待开发者工具自动编译
+如需临时连本地 Go `nightdeal` 服务，可本地临时改为 `http://127.0.0.1:18080` 与 `ws://127.0.0.1:18080/ws` 并勾选不校验域名（不要提交临时地址）。旧 `utils/config.ts` 仅供 SGS 旧流程使用，Avalon 不读取。
 
-本项目没有独立构建脚本，开发者工具负责小程序编译。
-
-## 3. 后端联调
-
-后端地址配置在：
-
-```text
-miniprogram/utils/config.ts
-```
-
-当前配置：
-
-| 字段 | 值 |
-| --- | --- |
-| `baseUrl` | `https://nightdeal.kaiwen.dev` |
-| `socketUrl` | `wss://nightdeal.kaiwen.dev/room` |
-
-`config.ts` 根据 `__wxConfig.envVersion` 在开发/体验和生产配置之间切换。两套配置当前指向同一服务。
-
-本地联调时可以临时改为：
-
-```ts
-baseUrl: 'http://localhost:3000'
-socketUrl: 'ws://localhost:3000/room'
-```
-
-同时需要在微信开发者工具中勾选“不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书”。
-
-## 4. 主要页面
+## 3. 页面与流程
 
 | 页面 | 说明 |
 | --- | --- |
-| `pages/game-select` | 冷启动首屏；选择 Avalon 或 SGS 后进入 `index?gameType=...` |
-| `pages/index` | 登录、资料更新、创建/加入房间 |
-| `pages/room` | 房间成员、实时状态、开始/结束、踢人、设置入口 |
-| `pages/room-settings` | 房主配置房间人数；Avalon 可调角色，SGS 角色按人数自动配置且只读展示 |
-| `pages/game` | 获取并展示当前用户身份 |
-| `pages/logs` | 微信模板示例页，当前不是业务主流程 |
+| `pages/game-select` | 冷启动首屏：点阿瓦隆进入 `pages/avalon/avalon`；点三国杀仍进入 `pages/index?gameType=SGS`；下方 SGS 工具入口不变 |
+| `pages/avalon` | **阿瓦隆独立单页全流程**：按状态切换「输入昵称头像 / 恢复会话中 / 创建与加入房间 / 大厅与设置 / 完整对局」，同一页面生命周期内保持一个 WS 连接与一份 `Snapshot` |
+| `pages/index`、`pages/room`、`pages/room-settings`、`pages/game` | 旧通用流程（现仅由 SGS 入口进入，Avalon 不再使用） |
 
-## 5. 工具模块
+Avalon 核心工具模块：
 
-| 文件 | 说明 |
+| 文件 | 职责 |
 | --- | --- |
-| `miniprogram/utils/config.ts` | HTTP 和 WebSocket 服务地址 |
-| `miniprogram/utils/auth.ts` | token、过期时间和用户资料的加密 storage |
-| `miniprogram/utils/auth-guard.ts` | 页面进入前登录态检查 |
-| `miniprogram/utils/request.ts` | HTTP 请求、统一响应解包、401 清理登录态 |
-| `miniprogram/utils/socket.ts` | Socket.IO over `wx.connectSocket` 封装、重连和域名错误识别 |
-| `miniprogram/utils/role-config.ts` | Avalon / SGS 默认角色配置、人数边界和展示文案 |
+| `miniprogram/utils/avalon-types.ts` | 与网页 `web/src/types.ts` 对齐的 `Snapshot` / `GameState` 类型 |
+| `miniprogram/utils/avalon-protocol.ts` | 地址常量、Cookie 提取、错误文案、WS 帧解析、纯动作守卫（含好人失败牌本地拦截） |
+| `miniprogram/utils/avalon-session.ts` | 独立 key 的加密 Cookie 存储（`avalon_web_session_cookie_v1`） |
+| `miniprogram/utils/avalon-client.ts` | 会话恢复、REST 请求、原生 `/ws` 连接状态机、心跳/重连/旧连接隔离（传输层可注入便于测试） |
+| `miniprogram/utils/avalon-view.ts` | 大厅与对局的预计算视图模型与 500ms 阶段切换冷却计算 |
 
-## 6. 当前业务流程
+## 4. 检查与测试
 
-### 6.1 登录和资料
+```bash
+# TypeScript 严格类型检查（无错误码退出）
+npm run typecheck
 
-1. 首页通过 `wx.login` 获取 code
-2. `POST /api/auth/login` 换取 token 和用户信息
-3. token 和用户资料写入加密 storage
-4. 如果用户选择了头像，使用 `wx.uploadFile` 上传到 `POST /api/auth/avatar/upload`
-5. 调用 `POST /api/auth/update-profile` 同步昵称和头像 URL
+# 纯逻辑与客户端状态机单元测试（不依赖微信运行时，零新增依赖）
+npm test
 
-当前小程序不使用前端直传 OSS，也没有 `utils/avatarUpload.ts`。
-
-### 6.2 创建/加入房间
-
-- 创建房间：`POST /api/rooms`
-- 加入房间：`POST /api/rooms/:code/join`
-- 创建成功或加入成功后进入 `pages/room`
-
-Avalon 默认 5 人，SGS 默认 2 人。
-
-### 6.3 房间实时同步
-
-房间页先通过 REST 拉取房间快照，再连接 `/room` Socket.IO namespace。
-
-客户端发送：
-
-| 事件 | Payload |
-| --- | --- |
-| `room:join` | `{ roomCode }` |
-| `room:leave` | `{ roomCode }` |
-
-后端支持 `player:update`，但当前小程序资料同步主路径是 REST `POST /api/auth/update-profile`。
-
-房主操作主要通过 REST 执行：
-
-| 操作 | 接口 |
-| --- | --- |
-| 开始游戏 | `POST /api/rooms/:code/start` |
-| 结束游戏 | `POST /api/rooms/:code/end` |
-| 踢人 | `POST /api/rooms/:code/kick` |
-| 更新设置 | `PUT /api/rooms/:code/settings` |
-
-房间页监听：
-
-| 事件 | 用途 |
-| --- | --- |
-| `room:state` | 全量房间状态 |
-| `room:player-joined` | 增量加入 |
-| `room:player-left` | 玩家离开或被踢 |
-| `room:offline` | 玩家离线 |
-| `room:reconnected` | 玩家重连 |
-| `room:settings-updated` | 设置更新 |
-| `room:started` | 游戏开始，进入游戏页 |
-| `room:ended` | 游戏结束提示 |
-| `room:error` | WebSocket 业务错误 |
-| `player:updated` | 玩家昵称或头像更新 |
-
-### 6.4 游戏页
-
-游戏页通过：
-
-```text
-GET /api/rooms/:code/my-role
+# 针对真实 Go nightdeal 服务 + PostgreSQL 的多客户端集成与跨端互通测试（需 Node 24+）
+npm run test:integration
 ```
 
-获取当前用户自己的角色。身份默认隐藏，用户点击后翻开。页面也会监听 `room:started` 重新拉取身份，监听 `room:ended` 返回房间页。
+集成测试默认连接：
 
-## 7. 域名配置
+- 主测试服务：`http://127.0.0.1:18080`（WS `ws://127.0.0.1:18080/ws`），可用 `AVALON_TEST_BASE_URL` / `AVALON_TEST_WS_URL` 覆盖。
+- 房主超时转移测试服务（可选）：`http://127.0.0.1:18081`（`HOST_TRANSFER_TIMEOUT=3s` 启动），可用 `AVALON_TEST_FAST_HOST_BASE_URL` / `AVALON_TEST_FAST_HOST_WS_URL` 覆盖；未启动时 S6 自动跳过。
 
-上线前需要在微信公众平台配置：
+在 `nightdeal` Go 仓库中启动本地服务与 PostgreSQL 的示例：
+
+```bash
+# 在 nightdeal 仓库根目录（docker compose 默认启动 5432 的 avalon 库）
+docker compose up -d postgres
+go build -o /tmp/nightdeal-server ./cmd/server
+PORT=18080 /tmp/nightdeal-server   # 默认 DATABASE_URL 即本机 docker compose 库
+# 可选：另建一个测试库并用 HOST_TRANSFER_TIMEOUT=3s 启动到 18081，以启用集成测试 S6
+```
+
+## 5. 上线域名与后端版本要求
+
+### 微信公众平台合法域名
+
+小程序正式/体验版上线前，需在「微信公众平台 → 开发管理 → 服务器域名」配置：
 
 | 类型 | 域名 |
 | --- | --- |
-| request 合法域名 | `https://nightdeal.kaiwen.dev` |
-| uploadFile 合法域名 | `https://nightdeal.kaiwen.dev` |
-| socket 合法域名 | `wss://nightdeal.kaiwen.dev` |
+| request 合法域名 | `https://api.nightdeal.kaiwen.dev` |
+| socket 合法域名 | `wss://api.nightdeal.kaiwen.dev` |
 
-如果后端头像上传接口继续走 NightDeal 后端域名，`uploadFile` 只需要配置后端域名；不需要配置 OSS bucket 域名。
+Avalon 头像为 emoji 字符，不经 `wx.uploadFile` 上传，Avalon 流程不需要额外配置 `uploadFile` 域名。
 
-## 8. 手动测试建议
+### `api.nightdeal.kaiwen.dev` 与后端版本说明
 
-- 未登录时创建/加入房间，应提示先登录
-- 登录后可创建 Avalon 房间和 SGS 房间
-- 输入 6 位房间码可加入房间
-- 房主可打开设置页调整人数和角色配置
-- 房主可开始和结束游戏
-- 游戏页只展示当前用户自己的身份
-- 断开网络后房间页进入重连状态
-- token 过期或后端返回 401 时应清理登录态并回到首页
+- 当前集群里 `api.nightdeal.kaiwen.dev` 的 DNS、HTTPS 证书与 Ingress 已配置好，且与 `nightdeal.kaiwen.dev` 指向同一个 Go `nightdeal` 服务，无需新增 Ingress。
+- Avalon 对齐的是当前 `nightdeal` `main` 网页协议（如 `kick_player` WS 动作、局部字段合并的 `update_settings` 等）。若线上 Pod 尚未升级到该版本（未在 Argo CD Sync），部分最新大厅动作在旧 Pod 上会返回「未知的操作类型」；在 Argo CD 对 `nightdeal` 执行 Sync 升级到当前 `main` 镜像后即可完整联调（Avalon 会话建立、建房入房、开局、身份确认、提案与投票等基础协议在当前线上 Pod 已实测可用）。
 
-## 9. 开发文档
+## 6. 文档
 
-| 文档 | 内容 |
-| --- | --- |
-| [FRONTEND-DESIGN.md](./FRONTEND-DESIGN.md) | 当前页面、状态和事件设计 |
-| [docs/wechat-auth.md](./docs/wechat-auth.md) | 微信登录、头像和资料同步 |
-| [docs/AVALON-FRONTEND.md](./docs/AVALON-FRONTEND.md) | 当前 Avalon 前端实现边界和后续完整流程计划 |
+- [docs/AVALON-FRONTEND.md](./docs/AVALON-FRONTEND.md)：Avalon 协议映射、状态机、隐私规则与测试说明
+- [FRONTEND-DESIGN.md](./FRONTEND-DESIGN.md)：整体前端结构与 SGS 旧页面说明
+- [docs/wechat-auth.md](./docs/wechat-auth.md)：SGS 旧流程的微信登录与头像上传说明（Avalon 不使用该登录方式）

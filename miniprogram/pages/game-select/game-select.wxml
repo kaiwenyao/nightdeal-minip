@@ -16,7 +16,7 @@
     <view class="game-card" hover-class="game-card--pressed" bind:tap="handleSelectAvalon">
       <view class="game-icon avalon-icon">A</view>
       <text class="game-name">阿瓦隆</text>
-      <text class="game-desc">5-10人 身份分配</text>
+      <text class="game-desc">5-10人 完整规则对局</text>
     </view>
   </view>
 

@@ -12,7 +12,7 @@ Page({
     if (this.data.isNavigating) return
     this.setData({ isNavigating: true })
     wx.navigateTo({
-      url: '/pages/index/index?gameType=AVALON',
+      url: '/pages/avalon/avalon',
       fail: () => {
         this.setData({ isNavigating: false })
       },
